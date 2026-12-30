@@ -4,8 +4,9 @@ How the NativeScript runtimes get C libraries, and what this repository does for
 them.
 
 Status, 2026-12-30: steps 1 and 2 of the [order of work](#order-of-work) are
-built here. iOS uses the binary writer in a pull request of its own. Step 3 is
-built, and in review in NativeScript/android#2212. The rest is a plan, backed by
+built here. iOS uses the binary writer in a pull request of its own. Steps 3
+and 4 are built, and in review in NativeScript/android#2212 and
+NativeScript/android#2213. The rest is a plan, backed by
 throwaway prototypes; what they showed, and what they did not, is in
 [Evidence](#evidence).
 
@@ -390,7 +391,7 @@ only those it expects.
 | 1 | Repository: reader, model, text dump, test headers (built) | identical output on macOS, Linux and real Windows |
 | 2 | Move the iOS binary writer in, with a header and layouts; typedef names and typings for C (built) | the full iOS SDK decodes to the same declarations as before |
 | 3 | Android: libffi, call core, scalars, strings, pointers, and functions C calls (built) | sqlite3 works in the test app, in both wrapper lifetimes |
-| 4 | Structs and unions, by value and in callbacks | the test headers can be called, not just read, on every ABI |
+| 4 | Structs and unions, by value and in callbacks (built) | the test headers can be called, not just read, on every ABI |
 | 5 | iOS reads C with the shared reader and an Objective-C extension | no declaration of the full SDK differs |
 | 6 | Gradle task, manifests, typings | an app uses a plugin's C library and an NDK one on a machine without the NDK |
 | 7 | [Call plans](#call-plans) on Android, then for iOS's C and Objective-C calls | the shared cases give the same results and errors on both paths, and calls are measured on a phone before and after |
@@ -479,6 +480,13 @@ Android's V8 and libffi under emulation.
 
 The optimized arm64 library grew by 131 KB, from 25.0 MB. No NDK library was
 called, and call speed was not measured.
+
+**Structs and unions (step 4).** 39 shapes go into functions and callbacks and
+come back, in registers and after those run out, on all four Android ABIs. The
+layouts the runtime reads are the ones clang computes. SQLite reads a virtual
+table written in JS, whose `sqlite3_module` is a struct of functions. Reading a
+type also reads the structs it points to: all 1,614 functions and structs of
+Vulkan take 2 ms together on a Mac, and the slowest alone 76 µs.
 
 **Call plans.** Nanoseconds a call from optimized JS, the median of seven runs of a
 million, with a prototype on an arm64 Mac:
