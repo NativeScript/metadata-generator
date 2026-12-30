@@ -9,6 +9,7 @@
 #include "metagen/binary/BinaryHashtable.h"
 #include "metagen/binary/BinaryStringTable.h"
 #include "metagen/binary/BinaryWriter.h"
+#include "metagen/binary/Layout.h"
 #include "metagen/binary/Structures.h"
 
 namespace metagen::binary {
@@ -21,12 +22,22 @@ struct GlobalNames {
   std::string demangledName;
 };
 
-// A metadata file: tables that find declarations by name, then a heap with
-// the declarations.
+// The start of every file, twelve bytes: the magic, the version, the four
+// numbers of the DataModel, and two zeros. A runtime refuses a file whose
+// version is not its own, or whose model is not that of its process.
+inline constexpr char kMagic[4] = {'N', 'S', 'M', 'D'};
+// Incremented by any change a reader of the previous version would misread
+inline constexpr uint16_t kVersion = 1;
+inline constexpr size_t kHeaderSize = 12;
+
+// A metadata file: a header, tables that find declarations by name, then a
+// heap with the declarations.
 class MetaFile {
  public:
   // The number of buckets of the table of JS names; at least 100 are used.
-  explicit MetaFile(size_t bucketCount);
+  MetaFile(size_t bucketCount, const DataModel& model);
+
+  const DataModel& dataModel() const { return _dataModel; }
 
   // Adds a declaration to the tables of global names.
   void registerInGlobalTables(BinaryMetaType type, const GlobalNames& names,
@@ -60,6 +71,7 @@ class MetaFile {
   void save(const std::string& path);
 
  private:
+  DataModel _dataModel;
   BinaryHashtable _globalTableSymbolsJs;
   // In tables of their own because an interface and a protocol may share a
   // name.

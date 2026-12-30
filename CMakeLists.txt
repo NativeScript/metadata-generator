@@ -11,6 +11,8 @@ add_library(metagen_format STATIC
   src/binary/BinaryHashtable.cpp
   src/binary/BinaryStringTable.cpp
   src/binary/BinaryWriter.cpp
+  src/binary/Describe.cpp
+  src/binary/Layout.cpp
   src/binary/MetaFile.cpp
   src/binary/Structures.cpp)
 target_compile_features(metagen_format PUBLIC cxx_std_17)

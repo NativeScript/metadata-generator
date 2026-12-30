@@ -12,8 +12,9 @@ constexpr size_t kMinimumBucketCount = 100;
 
 }  // namespace
 
-MetaFile::MetaFile(size_t bucketCount)
-    : _globalTableSymbolsJs(std::max(bucketCount, kMinimumBucketCount)),
+MetaFile::MetaFile(size_t bucketCount, const DataModel& model)
+    : _dataModel(model),
+      _globalTableSymbolsJs(std::max(bucketCount, kMinimumBucketCount)),
       _globalTableSymbolsNativeProtocols(
           std::max(bucketCount, kMinimumBucketCount) / 10),
       _globalTableSymbolsNativeInterfaces(
@@ -108,6 +109,14 @@ Bytes MetaFile::finish() {
   auto file = std::make_shared<Bytes>();
   BinaryWriter writer(file);
   BinaryWriter heapWriter = heap_writer();
+
+  file->insert(file->end(), std::begin(kMagic), std::end(kMagic));
+  writer.push_short(kVersion);
+  writer.push_byte(_dataModel.pointerSize);
+  writer.push_byte(_dataModel.longSize);
+  writer.push_byte(_dataModel.longLongAlignment);
+  writer.push_byte(_dataModel.doubleAlignment);
+  writer.push_short(0);
 
   for (const BinaryHashtable* table :
        {&_globalTableSymbolsJs, &_globalTableSymbolsNativeProtocols,

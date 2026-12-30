@@ -76,6 +76,19 @@ MetaFileOffset BinaryWriter::push_signedVarint(int64_t value) {
                      (value < 0 ? ~uint64_t{0} : 0));
 }
 
+MetaFileOffset BinaryWriter::push_layout(const RecordLayout& layout) {
+  MetaFileOffset offset = push_varint(layout.size);
+  push_varint(layout.alignment);
+  for (const RecordLayout::Field& field : layout.fields) {
+    bool isBitfield = field.bitWidth >= 0;
+    push_varint(field.offsetInBits << 1 | (isBitfield ? 1 : 0));
+    if (isBitfield) {
+      push_varint(static_cast<uint64_t>(field.bitWidth));
+    }
+  }
+  return offset;
+}
+
 MetaFileOffset BinaryWriter::push_short(uint16_t value) {
   return push_number(value, 2);
 }

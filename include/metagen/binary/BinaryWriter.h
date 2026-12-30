@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "metagen/binary/BinaryStringTable.h"
+#include "metagen/binary/Layout.h"
 #include "metagen/binary/Structures.h"
 
 namespace metagen::binary {
@@ -52,6 +53,11 @@ class BinaryWriter {
 
   // The same, zigzag-encoded so that small negative numbers stay short.
   MetaFileOffset push_signedVarint(int64_t value);
+
+  // Its size and alignment, then for each field twice its offset in bits, plus
+  // one and followed by its width if it is a bitfield. All are varints; the
+  // reader knows the number of fields.
+  MetaFileOffset push_layout(const RecordLayout& layout);
 
   MetaFileOffset push_short(uint16_t value);
 

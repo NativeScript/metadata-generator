@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+#include "metagen/binary/Layout.h"
+
 // The records of the binary metadata format. It has no dependency on the
 // reader or on libclang, and compiles as C++17 without RTTI, so that a
 // generator with a model of its own can write the format too.
@@ -83,6 +85,9 @@ enum BinaryFlags : uint16_t {
   FunctionIsVariadic = 1 << 5,
   FunctionOwnsReturnedCocoaObject = 1 << 4,
   FunctionReturnsUnmanaged = 1 << 3,
+  // Struct and Union
+  // The record ends with a layout: it is not defaultLayout().
+  RecordHasLayout = 1 << 3,
   // Member
   MemberIsOptional = 1 << 0,
   // Method
@@ -136,6 +141,10 @@ struct RecordMeta : Meta {
 
   MetaFileOffset _fieldNames = 0;
   MetaFileOffset _fieldsEncodings = 0;
+  // Written only with BinaryFlags::RecordHasLayout
+  RecordLayout _layout;
+
+  void setLayout(const std::optional<RecordLayout>& layout);
 
   MetaFileOffset save(BinaryWriter& writer) override;
 };
@@ -274,6 +283,10 @@ struct TypeEncoding {
   BinaryTypeEncodingType _type;
 
   virtual MetaFileOffset save(BinaryWriter& writer);
+
+  // As a field. It is what a runtime takes the type for, which is not always
+  // what C does: an encoding can stand for a type the format does not have.
+  virtual TypeLayout layout(const DataModel& model) const;
 };
 
 struct IdEncoding : TypeEncoding {
@@ -291,6 +304,7 @@ struct IncompleteArrayEncoding : TypeEncoding {
   std::unique_ptr<TypeEncoding> _elementType;
 
   MetaFileOffset save(BinaryWriter& writer) override;
+  TypeLayout layout(const DataModel& model) const override;
 };
 
 struct ConstantArrayEncoding : TypeEncoding {
@@ -301,6 +315,7 @@ struct ConstantArrayEncoding : TypeEncoding {
   std::unique_ptr<TypeEncoding> _elementType;
 
   MetaFileOffset save(BinaryWriter& writer) override;
+  TypeLayout layout(const DataModel& model) const override;
 };
 
 struct ExtVectorEncoding : TypeEncoding {
@@ -310,6 +325,7 @@ struct ExtVectorEncoding : TypeEncoding {
   std::unique_ptr<TypeEncoding> _elementType;
 
   MetaFileOffset save(BinaryWriter& writer) override;
+  TypeLayout layout(const DataModel& model) const override;
 };
 
 struct DeclarationReferenceEncoding : TypeEncoding {
@@ -318,6 +334,15 @@ struct DeclarationReferenceEncoding : TypeEncoding {
   MetaFileOffset _name = 0;
 
   MetaFileOffset save(BinaryWriter& writer) override;
+};
+
+struct RecordReferenceEncoding : DeclarationReferenceEncoding {
+  using DeclarationReferenceEncoding::DeclarationReferenceEncoding;
+
+  // Of the record. Not written: it is what layout() returns.
+  TypeLayout _layout;
+
+  TypeLayout layout(const DataModel& model) const override;
 };
 
 struct InterfaceIndexReferenceEncoding : TypeEncoding {
@@ -373,8 +398,18 @@ struct AnonymousRecordEncoding : TypeEncoding {
   uint8_t _fieldsCount = 0;
   std::vector<MetaFileOffset> _fieldNames;
   std::vector<std::unique_ptr<TypeEncoding>> _fieldEncodings;
+  // Only when it is not defaultLayout()
+  std::optional<RecordLayout> _layout;
 
   MetaFileOffset save(BinaryWriter& writer) override;
+  TypeLayout layout(const DataModel& model) const override;
 };
+
+// The layout to store with a record of these fields: none when it is
+// defaultLayout().
+std::optional<RecordLayout> layoutToStore(
+    const RecordLayout& layout, bool isUnion,
+    const std::vector<std::unique_ptr<TypeEncoding>>& fields,
+    const DataModel& model);
 
 }  // namespace metagen::binary

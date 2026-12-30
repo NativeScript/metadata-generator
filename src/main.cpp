@@ -6,6 +6,7 @@
 
 #include "metagen/Dump.h"
 #include "metagen/Reader.h"
+#include "metagen/binary/Describe.h"
 
 #ifdef _WIN32
 #define NOMINMAX
@@ -17,8 +18,10 @@ namespace {
 constexpr const char* kUsage =
     R"(usage: metadata-generator dump --libclang <path> --target <triple>
            --header <header>... [options] [-- <clang arguments>]
+       metadata-generator describe <metadata file>
 
-Prints what a C library declares for one target.
+`dump` prints what a C library declares for one target. `describe` prints what
+a metadata file holds, after checking that it is valid.
 
   --libclang <path>   the libclang shared library to load, 17 or newer
   --target <triple>   such as aarch64-linux-android35
@@ -89,7 +92,33 @@ bool parse(const std::vector<std::string>& arguments, CommandLine& result,
   return error.empty();
 }
 
+std::filesystem::path pathOf(const std::string& utf8) {
+  return std::filesystem::path(std::u8string(utf8.begin(), utf8.end()));
+}
+
+int describe(const std::string& path) {
+  std::ifstream file(pathOf(path), std::ios::binary);
+  const std::vector<char> bytes((std::istreambuf_iterator<char>(file)),
+                                std::istreambuf_iterator<char>());
+  if (!file.is_open() || file.bad()) {
+    std::fprintf(stderr, "cannot read %s\n", path.c_str());
+    return 1;
+  }
+  std::string text;
+  std::string error;
+  if (!metagen::binary::describe(reinterpret_cast<const uint8_t*>(bytes.data()),
+                                 bytes.size(), text, error)) {
+    std::fprintf(stderr, "%s: %s\n", path.c_str(), error.c_str());
+    return 1;
+  }
+  std::fwrite(text.data(), 1, text.size(), stdout);
+  return 0;
+}
+
 int run(const std::vector<std::string>& arguments) {
+  if (arguments.size() == 2 && arguments[0] == "describe") {
+    return describe(arguments[1]);
+  }
   CommandLine commandLine;
   std::string error;
   if (!parse(arguments, commandLine, error)) {
@@ -115,9 +144,7 @@ int run(const std::vector<std::string>& arguments) {
     std::fwrite(text.data(), 1, text.size(), stdout);
     return 0;
   }
-  const std::filesystem::path path(
-      std::u8string(commandLine.output.begin(), commandLine.output.end()));
-  std::ofstream file(path, std::ios::binary);
+  std::ofstream file(pathOf(commandLine.output), std::ios::binary);
   file << text;
   file.close();
   if (!file) {
