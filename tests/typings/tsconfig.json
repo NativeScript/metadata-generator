@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "target": "es2022",
+    "lib": ["es2022"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": []
+  },
+  "files": ["ns-interop.d.ts", "names.ts", "../expected/generated/names.d.ts"]
+}

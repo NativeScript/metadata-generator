@@ -1,0 +1,44 @@
+pointer=8 long=8 longlong-align=8 double-align=8
+module shared/test library=libtest.so
+constant DAY_1ST in shared/test = 0
+constant DAY_2ND in shared/test = 1
+constant FRUIT_APPLE in shared/test = 0
+constant FRUIT_PEAR in shared/test = 3
+struct both in shared/test
+  b: int
+struct bothStruct in shared/test name=both
+  a: int
+function both_ways in shared/test (*fn(*void, cstring) -> void) -> void
+struct class in shared/test
+  in: int
+  class: *struct class
+enum day in shared/test
+  DAY_1ST = 0
+  DAY_2ND = 1
+enum delete in shared/test
+  .first = 0
+  .second = 1
+  delete_first = 0
+  delete_second = 1
+constant delete_first in shared/test = 0
+constant delete_second in shared/test = 1
+enum fruit in shared/test
+  FRUIT_APPLE = 0
+  FRUIT_PEAR = 3
+struct later in shared/test
+  a: int
+variable let in shared/test int
+struct number in shared/test
+  number: int
+function pick in shared/test (uint) -> uint
+function set_logger in shared/test (fn(*void, cstring) -> void, *void) -> void
+function sort in shared/test (fn(*void, *void) -> int) -> void
+function stat in shared/test (cstring, *struct statStruct) -> int
+struct statStruct in shared/test name=stat
+  size: int
+union string in shared/test
+  i: int
+function takes_later in shared/test (*struct later) -> int
+function takes_later_too in shared/test (*struct later) -> int
+function use_both in shared/test (struct bothStruct) -> struct both
+function with in shared/test (*struct class, struct number, union string, uint, uint, uint) -> int

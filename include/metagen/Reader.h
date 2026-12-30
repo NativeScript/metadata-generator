@@ -94,15 +94,19 @@ class Reader {
   void findExportedFiles(CXCursor root);
 
   void nameUnnamedTags(CXCursor root);
-  void nameTagIn(CXType type, const std::string& name);
+  void nameTagIn(CXType type, const std::string& name, bool isTypedef);
+  void nameTag(CXCursor tag, const std::string& name);
   std::string tagName(CXCursor tag);
+  CXCursor definedTag(CXCursor tag) const;
 
   void visit(CXCursor cursor);
   void readFunction(CXCursor cursor);
   void readVariable(CXCursor cursor);
   void readRecord(CXCursor cursor, bool isExported);
   void readEnum(CXCursor cursor, bool isExported);
+  void readTypedef(CXCursor cursor);
   void readUsedTags();
+  bool readTarget(CXCursor root);
   bool readMacros(CXTranslationUnit unit);
   bool isExpression(CXTranslationUnit unit, Macro& macro);
   bool evaluate(CXCursor variable, Constant& constant);
@@ -127,11 +131,16 @@ class Reader {
 
   std::unordered_map<CXCursor, std::string, CursorHash, CursorEqual> tagNames_;
   std::set<std::string> usedTagNames_;
+  // By the name after `struct`, `union` or `enum`
+  std::unordered_map<std::string, CXCursor> definedTags_;
+  // Those named after a field or variable
+  std::unordered_set<CXCursor, CursorHash, CursorEqual> unnamedTags_;
   std::unordered_set<CXCursor, CursorHash, CursorEqual> readTags_;
   std::vector<CXCursor> usedTags_;
   std::unordered_map<std::string, size_t> functions_;
   std::set<std::string> variables_;
   std::set<std::string> constants_;
+  std::set<std::string> typedefs_;
   std::unordered_map<std::string, Macro> macros_;
 };
 

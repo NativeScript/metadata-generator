@@ -26,6 +26,7 @@ namespace metagen {
   X(visitChildren)                    \
   X(hashCursor)                       \
   X(equalCursors)                     \
+  X(getNullCursor)                    \
   X(Cursor_isNull)                    \
   X(getCanonicalCursor)               \
   X(getCursorDefinition)              \

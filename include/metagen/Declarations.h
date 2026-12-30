@@ -6,6 +6,8 @@
 #include <variant>
 #include <vector>
 
+#include "metagen/binary/Layout.h"
+
 namespace metagen {
 
 enum class TypeKind : uint8_t {
@@ -53,6 +55,8 @@ struct Type {
   // Record and Enum: the name in Declarations. Extended and Unsupported: how
   // the type is written.
   std::string name;
+  // The typedef the type is written as, or empty
+  std::string typedefName;
   std::vector<Type> elements;
 };
 
@@ -95,6 +99,8 @@ struct Record : Declaration {
   // Declared by one of the library's own headers. The others are here because
   // the library's declarations use them.
   bool isExported = false;
+  // C gives it no name: it has that of the field or variable it is declared in.
+  bool isUnnamed = false;
   int64_t size = 0;
   int64_t alignment = 0;
   std::vector<Field> fields;
@@ -109,8 +115,15 @@ struct EnumConstant {
 
 struct Enum : Declaration {
   bool isExported = false;
+  bool isUnnamed = false;
   Type type;
   std::vector<EnumConstant> constants;
+};
+
+// Of an exported header, except one that only gives a struct, union or enum its
+// name
+struct Typedef : Declaration {
+  Type type;
 };
 
 // A macro, a `static const` variable, or a constant of an unnamed enum
@@ -137,11 +150,16 @@ struct Skipped {
 // What a library declares for one target, each list sorted by name
 struct Declarations {
   std::string target;
+  binary::DataModel dataModel;
+  // Of plain `char`
+  bool isCharSigned = true;
+  bool isLongDoubleDouble = false;
   std::vector<Function> functions;
   std::vector<Variable> variables;
   std::vector<Constant> constants;
   std::vector<Record> records;
   std::vector<Enum> enums;
+  std::vector<Typedef> typedefs;
   std::vector<std::unique_ptr<ExtendedDeclaration>> extended;
   std::vector<Skipped> skipped;
 };

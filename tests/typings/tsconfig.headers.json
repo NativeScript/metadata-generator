@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.json",
+  "files": [
+    "ns-interop.d.ts",
+    "../expected/generated/aarch64-linux-android35.d.ts"
+  ]
+}

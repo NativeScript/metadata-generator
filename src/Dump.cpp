@@ -144,7 +144,15 @@ std::string dump(const Type& type) {
 }
 
 std::string dump(const Declarations& declarations) {
-  std::string out = "target " + declarations.target + "\n";
+  const binary::DataModel& model = declarations.dataModel;
+  std::string out =
+      "target " + declarations.target +
+      " pointer=" + std::to_string(model.pointerSize) +
+      " long=" + std::to_string(model.longSize) +
+      " longlong-align=" + std::to_string(model.longLongAlignment) +
+      " double-align=" + std::to_string(model.doubleAlignment) +
+      (declarations.isCharSigned ? " signed-char" : " unsigned-char") +
+      (declarations.isLongDoubleDouble ? " longdouble=double" : "") + "\n";
   for (const Function& function : declarations.functions) {
     out += "function " + function.name +
            signature(function.type, function.parameterNames) +
@@ -168,7 +176,8 @@ std::string dump(const Declarations& declarations) {
     } else {
       out += " opaque";
     }
-    out += (record.isExported ? "" : " dependency") + extras(record) + "\n";
+    out += std::string(record.isUnnamed ? " unnamed" : "") +
+           (record.isExported ? "" : " dependency") + extras(record) + "\n";
     for (const Field& field : record.fields) {
       out += "  " + offset(field.offsetInBits) + " " +
              (field.name.empty() ? "-" : field.name) +
@@ -178,6 +187,7 @@ std::string dump(const Declarations& declarations) {
   }
   for (const Enum& declaration : declarations.enums) {
     out += "enum " + declaration.name + ": " + dump(declaration.type) +
+           (declaration.isUnnamed ? " unnamed" : "") +
            (declaration.isExported ? "" : " dependency") + extras(declaration) +
            "\n";
     const bool isUnsignedLong =
@@ -193,6 +203,10 @@ std::string dump(const Declarations& declarations) {
                                        : " introduced=" + constant.introduced) +
           "\n";
     }
+  }
+  for (const Typedef& declaration : declarations.typedefs) {
+    out += "typedef " + declaration.name + " = " + dump(declaration.type) +
+           extras(declaration) + "\n";
   }
   for (const auto& declaration : declarations.extended) {
     out += declaration->kind() + " " + declaration->name + declaration->dump() +

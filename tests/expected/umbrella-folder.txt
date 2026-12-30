@@ -1,2 +1,2 @@
-target aarch64-linux-android35
+target aarch64-linux-android35 pointer=8 long=8 longlong-align=8 double-align=8 unsigned-char
 function part_one() -> int

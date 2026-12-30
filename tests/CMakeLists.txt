@@ -40,6 +40,35 @@ add_dump_test(umbrella-folder aarch64-linux-android35
 add_dump_test(umbrella-tree aarch64-linux-android35
   ${umbrella} --export umbrella/**)
 
+# Compares the metadata, as `describe` prints it, and other outputs with
+# expected/generated/<name>.<extension>.
+function(add_generate_test name target extensions)
+  add_test(NAME generate.${name} COMMAND ${CMAKE_COMMAND}
+    -Dgenerator=$<TARGET_FILE:metadata-generator>
+    -Dlibclang=${libclang}
+    -Dtarget=${target}
+    "-Doptions=${ARGN}"
+    "-Dextensions=${extensions}"
+    -Dheaders=${headers}
+    -Dactual=${CMAKE_CURRENT_BINARY_DIR}/generated.${name}
+    -Dexpected=${CMAKE_CURRENT_SOURCE_DIR}/expected/generated/${name}
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/CompareGenerated.cmake)
+endfunction()
+
+foreach(target IN ITEMS
+    armv7a-linux-androideabi35
+    i686-linux-android35
+    arm64-apple-ios18.0
+    x86_64-pc-windows-msvc)
+  add_generate_test(${target} ${target} txt
+    --header functions.h --header records.h --header constants.h)
+endforeach()
+add_generate_test(aarch64-linux-android35 aarch64-linux-android35
+  "txt;d.ts;skipped"
+  --header functions.h --header records.h --header constants.h)
+add_generate_test(names aarch64-linux-android35 "txt;d.ts;skipped"
+  --header names.h)
+
 function(add_error_test name message)
   add_test(NAME error.${name}
     COMMAND metadata-generator dump --libclang ${libclang}
@@ -54,6 +83,12 @@ add_error_test(missing-header "'missing.h' file not found"
 add_error_test(not-a-library "cannot open|cannot load|no such file"
   --libclang ${CMAKE_CURRENT_BINARY_DIR}/none --header base.h)
 
-add_executable(metagen_tests tests.cpp)
+add_test(NAME error.no-module
+  COMMAND metadata-generator generate --libclang ${libclang}
+    --target aarch64-linux-android35 --header base.h)
+set_tests_properties(error.no-module PROPERTIES
+  PASS_REGULAR_EXPRESSION "--module is missing")
+
+add_executable(metagen_tests tests.cpp formatTests.cpp)
 target_link_libraries(metagen_tests PRIVATE metagen)
 add_test(NAME unit COMMAND metagen_tests ${libclang} ${headers})

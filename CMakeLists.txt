@@ -25,10 +25,13 @@ if(METAGEN_FORMAT_ONLY)
 endif()
 
 add_library(metagen STATIC
+  src/Binary.cpp
   src/Dump.cpp
+  src/Exports.cpp
   src/Libclang.cpp
   src/Reader.cpp
-  src/Selection.cpp)
+  src/Selection.cpp
+  src/Typings.cpp)
 target_compile_features(metagen PUBLIC cxx_std_20)
 set_target_properties(metagen PROPERTIES CXX_EXTENSIONS OFF)
 target_include_directories(metagen PUBLIC include)

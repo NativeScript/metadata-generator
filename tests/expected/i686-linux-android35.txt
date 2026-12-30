@@ -1,4 +1,4 @@
-target i686-linux-android35
+target i686-linux-android35 pointer=4 long=4 longlong-align=4 double-align=4 signed-char longdouble=double
 function by_value(point: record base_point, color: enum base_color) -> record base_point
 function declared_by_typedef(int, va_list) -> int
 function exported_and_inline(a: int) -> int
@@ -51,7 +51,7 @@ constant ZERO = 0
 constant static_double = float 0.10000000000000001
 constant static_int = 7
 constant static_text = "text"
-struct alias_tag size=4 align=4
+struct alias size=4 align=4
   0 a: int
 struct aligned size=32 align=16
   0 a: uchar
@@ -77,7 +77,7 @@ struct function_table size=16 align=4
   12 saved: va_list
 struct inner size=1 align=1
   0 c: char
-struct library_info size=8 align=4
+struct library_info size=8 align=4 unnamed
   0 major: int
   4 minor: int
 struct list size=24 align=4
@@ -95,16 +95,16 @@ struct nested size=44 align=4
   32 -: record nested.4
   36 named: record inner
   40 state: enum nested.state
-union nested.4 size=4 align=4
+union nested.4 size=4 align=4 unnamed
   0 unnamed_i: int
   0 -: record nested.4.1
-struct nested.4.1 size=4 align=2
+struct nested.4.1 size=4 align=2 unnamed
   0 low: short
   2 high: short
-union nested.data size=8 align=4
+union nested.data size=8 align=4 unnamed
   0 i: int
   0 d: double
-struct nested.points size=8 align=4
+struct nested.points size=8 align=4 unnamed
   0 x: int
   4 y: int
 union number size=12 align=4
@@ -146,7 +146,7 @@ enum mode: uint
 enum negative: int
   MINUS = -1
   PLUS = 1
-enum nested.state: uint
+enum nested.state: uint unnamed
   NESTED_A = 0
   NESTED_B = 1
 enum unsigned_32: uint
@@ -156,6 +156,9 @@ enum wide: ulonglong
   WIDE_HIGH = 9223372036854775807
 enum wide_unsigned: ulonglong
   WIDE_MAX = 18446744073709551615
+typedef function_type = fn(int, va_list) -> int
+typedef union_pointer = *record union_pointer
+typedef vec4 = unsupported "__attribute__((__vector_size__(4 * sizeof(float)))) float"
 skipped gone: unavailable
 skipped removed: unavailable
 skipped static_array: static, and not a constant

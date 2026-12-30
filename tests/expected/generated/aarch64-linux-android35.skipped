@@ -1,0 +1,12 @@
+gone: unavailable
+removed: unavailable
+static_array: static, and not a constant
+static_mutable: static, and not a constant
+declared_by_typedef: uses va_list
+floats: uses long double
+function_table: uses va_list
+inline_only: inline: the library has no symbol for it
+inline_static: inline: the library has no symbol for it
+variadic: variadic
+vectors: uses __attribute__((__vector_size__(4 * sizeof(float)))) float
+with_va_list: uses va_list

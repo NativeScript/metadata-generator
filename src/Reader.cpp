@@ -10,6 +10,16 @@ namespace {
 
 constexpr const char* kMacroPrefix = "__metagen_";
 
+// Only declarations tell the sizes and alignments of a target.
+constexpr const char* kTargetProbes = R"(
+struct __metagen_pointer { void* value; };
+struct __metagen_long { long value; };
+struct __metagen_long_long { long long value; };
+struct __metagen_double { double value; };
+struct __metagen_long_double { long double value; };
+char __metagen_char;
+)";
+
 void forEachChild(CXCursor parent, const std::function<void(CXCursor)>& visit) {
   lib().visitChildren(
       parent,
@@ -133,8 +143,9 @@ bool Reader::read() {
     errors_.push_back("no headers to read");
     return false;
   }
-  unit_ = parse(includes(), CXTranslationUnit_DetailedPreprocessingRecord |
-                                CXTranslationUnit_SkipFunctionBodies);
+  unit_ = parse(includes() + kTargetProbes,
+                CXTranslationUnit_DetailedPreprocessingRecord |
+                    CXTranslationUnit_SkipFunctionBodies);
   if (unit_ == nullptr) {
     return false;
   }
@@ -143,10 +154,16 @@ bool Reader::read() {
   }
 
   CXCursor root = lib().getTranslationUnitCursor(unit_);
+  if (!readTarget(root)) {
+    errors_.push_back("cannot read the sizes of the target's types");
+    return false;
+  }
   findExportedFiles(root);
   nameUnnamedTags(root);
   forEachChild(root, [this](CXCursor cursor) {
-    if (isExported(cursor)) {
+    // The main file has only the probes.
+    if (!lib().Location_isFromMainFile(lib().getCursorLocation(cursor)) &&
+        isExported(cursor)) {
       visit(cursor);
     }
   });
@@ -252,21 +269,75 @@ bool Reader::isExported(CXCursor cursor) const {
   return result;
 }
 
-// A struct, union or enum can be declared without a name of its own. It takes
-// the name of what declares it: the typedef or variable here, the field in
+bool Reader::readTarget(CXCursor root) {
+  int found = 0;
+  forEachChild(root, [&](CXCursor cursor) {
+    if (!lib().Location_isFromMainFile(lib().getCursorLocation(cursor))) {
+      return;
+    }
+    const std::string name = nameOf(cursor);
+    const CXType type = lib().getCursorType(cursor);
+    const auto size = static_cast<uint8_t>(lib().Type_getSizeOf(type));
+    const auto alignment = static_cast<uint8_t>(lib().Type_getAlignOf(type));
+    binary::DataModel& model = declarations_.dataModel;
+    if (name == "__metagen_pointer") {
+      model.pointerSize = size;
+    } else if (name == "__metagen_long") {
+      model.longSize = size;
+    } else if (name == "__metagen_long_long") {
+      model.longLongAlignment = alignment;
+    } else if (name == "__metagen_double") {
+      model.doubleAlignment = alignment;
+    } else if (name == "__metagen_long_double") {
+      declarations_.isLongDoubleDouble = size == 8;
+    } else if (name == "__metagen_char") {
+      declarations_.isCharSigned = type.kind == CXType_Char_S;
+    } else {
+      return;
+    }
+    ++found;
+  });
+  return found == 6;
+}
+
+// A struct, union or enum takes the name of the typedef that follows it, as in
+// `typedef struct tag {} name;`. One without a name of its own takes that of
+// what declares it: another typedef or a variable here, a field in
 // readRecord().
 void Reader::nameUnnamedTags(CXCursor root) {
-  forEachChild(root, [this](CXCursor cursor) {
+  CXCursor previous = lib().getNullCursor();
+  forEachChild(root, [&](CXCursor cursor) {
     CXCursorKind kind = lib().getCursorKind(cursor);
     if (kind == CXCursor_TypedefDecl) {
-      nameTagIn(lib().getTypedefDeclUnderlyingType(cursor), nameOf(cursor));
+      CXType type = lib().getTypedefDeclUnderlyingType(cursor);
+      if (type.kind == CXType_Elaborated) {
+        type = lib().Type_getNamedType(type);
+      }
+      if (isTag(previous) &&
+          (type.kind == CXType_Record || type.kind == CXType_Enum)) {
+        const CXCursor tag = lib().getTypeDeclaration(type);
+        const CXCursor definition = lib().getCursorDefinition(tag);
+        if (lib().equalCursors(tag, previous) ||
+            lib().equalCursors(definition, previous)) {
+          nameTag(tag, nameOf(cursor));
+        }
+      }
+      nameTagIn(type, nameOf(cursor), true);
     } else if (kind == CXCursor_VarDecl) {
-      nameTagIn(lib().getCursorType(cursor), nameOf(cursor));
+      nameTagIn(lib().getCursorType(cursor), nameOf(cursor), false);
+    }
+    previous = cursor;
+  });
+  forEachChild(root, [this](CXCursor cursor) {
+    if (isTag(cursor) && !nameOf(cursor).empty() &&
+        lib().equalCursors(cursor, lib().getCursorDefinition(cursor))) {
+      tagName(cursor);
+      definedTags_.emplace(nameOf(cursor), cursor);
     }
   });
 }
 
-void Reader::nameTagIn(CXType type, const std::string& name) {
+void Reader::nameTagIn(CXType type, const std::string& name, bool isTypedef) {
   type = lib().getCanonicalType(type);
   for (;;) {
     if (type.kind == CXType_Pointer) {
@@ -283,6 +354,17 @@ void Reader::nameTagIn(CXType type, const std::string& name) {
   }
   CXCursor tag = lib().getCanonicalCursor(lib().getTypeDeclaration(type));
   if (!nameOf(tag).empty() || tagNames_.count(tag) != 0) {
+    return;
+  }
+  nameTag(tag, name);
+  if (!isTypedef) {
+    unnamedTags_.insert(tag);
+  }
+}
+
+void Reader::nameTag(CXCursor tag, const std::string& name) {
+  tag = lib().getCanonicalCursor(tag);
+  if (tagNames_.count(tag) != 0) {
     return;
   }
   std::string unique = name;
@@ -308,6 +390,19 @@ std::string Reader::tagName(CXCursor tag) {
   return unique;
 }
 
+// A tag that a prototype is the first to mention is a type of its own in C:
+// `void f(struct s *); struct s {};` has two. The definition is what is meant.
+CXCursor Reader::definedTag(CXCursor tag) const {
+  if (lib().Cursor_isNull(lib().getCursorDefinition(tag))) {
+    auto defined = definedTags_.find(nameOf(tag));
+    if (defined != definedTags_.end() &&
+        lib().getCursorKind(defined->second) == lib().getCursorKind(tag)) {
+      return defined->second;
+    }
+  }
+  return tag;
+}
+
 void Reader::visit(CXCursor cursor) {
   if (lib().isInvalidDeclaration(cursor)) {
     declarations_.skipped.push_back({nameOf(cursor), "clang rejects it"});
@@ -326,6 +421,9 @@ void Reader::visit(CXCursor cursor) {
       return;
     case CXCursor_EnumDecl:
       readEnum(cursor, true);
+      return;
+    case CXCursor_TypedefDecl:
+      readTypedef(cursor);
       return;
     default:
       for (Extension* extension : options_.extensions) {
@@ -430,6 +528,7 @@ void Reader::readRecord(CXCursor cursor, bool isExported) {
   }
   Record record;
   record.name = tagName(cursor);
+  record.isUnnamed = unnamedTags_.count(lib().getCanonicalCursor(cursor)) != 0;
   record.isExported = isExported;
   record.isUnion = lib().getCursorKind(cursor) == CXCursor_UnionDecl;
 
@@ -452,7 +551,8 @@ void Reader::readRecord(CXCursor cursor, bool isExported) {
       CXType fieldType = lib().getCursorType(cursor);
       nameTagIn(fieldType,
                 record.name + "." +
-                    (field.name.empty() ? std::to_string(index) : field.name));
+                    (field.name.empty() ? std::to_string(index) : field.name),
+                false);
       field.type = type(fieldType);
       field.offsetInBits = lib().Cursor_getOffsetOfField(cursor);
       record.fields.push_back(std::move(field));
@@ -505,10 +605,27 @@ void Reader::readEnum(CXCursor cursor, bool isExported) {
   }
 
   result.name = tagName(cursor);
+  result.isUnnamed = unnamedTags_.count(canonical) != 0;
   result.isExported = isExported;
   result.introduced = availability(cursor).introduced;
   annotate(cursor, result);
   declarations_.enums.push_back(std::move(result));
+}
+
+void Reader::readTypedef(CXCursor cursor) {
+  Typedef result;
+  result.name = nameOf(cursor);
+  if (!typedefs_.insert(result.name).second) {
+    return;
+  }
+  result.type = type(lib().getTypedefDeclUnderlyingType(cursor));
+  const bool isTagName = (result.type.kind == TypeKind::Record ||
+                          result.type.kind == TypeKind::Enum) &&
+                         result.type.name == result.name;
+  if (!isTagName) {
+    annotate(cursor, result);
+    declarations_.typedefs.push_back(std::move(result));
+  }
 }
 
 void Reader::readUsedTags() {
@@ -656,6 +773,9 @@ Type Reader::type(CXType type) {
       type = lib().Type_getNamedType(type);
     } else if (type.kind == CXType_Typedef) {
       CXCursor declaration = lib().getTypeDeclaration(type);
+      if (result.typedefName.empty()) {
+        result.typedefName = nameOf(declaration);
+      }
       if (nameOf(declaration) == "__builtin_va_list") {
         result.kind = TypeKind::VaList;
         return result;
@@ -719,7 +839,7 @@ Type Reader::type(CXType type) {
       return result;
     case CXType_Record:
     case CXType_Enum: {
-      CXCursor tag = lib().getTypeDeclaration(type);
+      const CXCursor tag = definedTag(lib().getTypeDeclaration(type));
       if (isTag(tag)) {
         result.kind =
             type.kind == CXType_Record ? TypeKind::Record : TypeKind::Enum;
@@ -809,6 +929,7 @@ void Reader::sort() {
   sortByName(declarations_.constants);
   sortByName(declarations_.records);
   sortByName(declarations_.enums);
+  sortByName(declarations_.typedefs);
   sortByName(declarations_.skipped);
   std::stable_sort(
       declarations_.extended.begin(), declarations_.extended.end(),

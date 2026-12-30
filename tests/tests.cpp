@@ -1,6 +1,7 @@
 #include <cstdio>
 #include <string>
 
+#include "check.h"
 #include "metagen/Dump.h"
 #include "metagen/Reader.h"
 #include "metagen/Selection.h"
@@ -8,16 +9,6 @@
 using namespace metagen;
 
 namespace {
-
-int failures = 0;
-
-void check(bool condition, const char* text, int line) {
-  if (!condition) {
-    std::fprintf(stderr, "tests.cpp:%d: %s\n", line, text);
-    ++failures;
-  }
-}
-#define CHECK(condition) check(condition, #condition, __LINE__)
 
 void testMatchesPath() {
   CHECK(matchesPath("/ndk/include/vulkan/vulkan.h", "vulkan/vulkan.h"));
@@ -80,10 +71,12 @@ void testExtension(const std::string& headers) {
   Reader reader(options);
   CHECK(reader.read());
   const std::string expected =
-      "target arm64-apple-ios18.0\n"
+      "target arm64-apple-ios18.0 pointer=8 long=8 longlong-align=8 "
+      "double-align=8 signed-char longdouble=double\n"
       "function draw(shape: extended \"object\", done: extended \"block\") -> "
       "void drawing\n"
       "function plain_c(value: int) -> int\n"
+      "typedef completion = extended \"block\"\n"
       "class Shape\n";
   const std::string actual = dump(reader.declarations());
   CHECK(actual == expected);
@@ -117,6 +110,7 @@ int main(int count, char** arguments) {
     std::fprintf(stderr, "%s\n", error.c_str());
     return 1;
   }
+  testFormat();
   testMatchesPath();
   testExtension(arguments[2]);
   testSelection(arguments[2]);

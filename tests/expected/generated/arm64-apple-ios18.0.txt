@@ -1,0 +1,152 @@
+pointer=8 long=8 longlong-align=8 double-align=8
+module shared/test library=libtest.so
+constant AFTER_UNBALANCED in shared/test = 2
+constant BASE_GREEN in shared/test = 5
+constant BASE_RED in shared/test = 0
+constant BEFORE_UNBALANCED in shared/test = 1
+constant BLUE in shared/test = 6
+constant CALLED in shared/test = 3
+constant CAST in shared/test = 44
+constant CHARACTER in shared/test = 97
+constant ENUM_VALUE in shared/test = 5
+constant FLAG in shared/test = 16
+constant GREEN in shared/test = 5
+constant HUGE in shared/test = 1.0000000000000001e+300
+constant JOINED in shared/test = "ab\x0a\"é"
+constant MAX_U64 in shared/test = 18446744073709551615
+constant MINUS in shared/test = -1
+constant MINUS_INFINITY in shared/test = -Infinity
+constant MIN_I64 in shared/test = -9223372036854775808
+constant MODE_A in shared/test = 1
+constant MODE_B in shared/test = 2
+constant NAME in shared/test = "constants"
+constant NEGATIVE in shared/test = -3
+constant NESTED_A in shared/test = 0
+constant NESTED_B in shared/test = 1
+constant NOT_A_NUMBER in shared/test = NaN
+constant OTHER_MACRO in shared/test = 16
+constant PLUS in shared/test = 1
+constant RED in shared/test = 0
+constant SIZE_OF_LONG in shared/test = 8
+constant TENTH in shared/test = 0.10000000000000001
+constant TENTH_F in shared/test = 0.10000000149011612
+constant TOP_BIT in shared/test = 2147483648
+constant UNNAMED_BIG in shared/test = 4294967295
+constant UNNAMED_ONE in shared/test = 1
+constant WIDE_HIGH in shared/test = 9223372036854775807
+constant WIDE_LOW in shared/test = 1
+constant WIDE_MAX in shared/test = 18446744073709551615
+constant ZERO in shared/test = 0
+struct alias in shared/test
+  a: int
+struct aligned in shared/test
+  a: uchar
+  b: uint
+  layout size=32 align=16 at 0 16
+struct aligned_whole in shared/test
+  a: int
+  layout size=64 align=64 at 0
+enum base_color in shared/test
+  BASE_RED = 0
+  BASE_GREEN = 5
+struct base_point in shared/test
+  x: double
+  y: double
+struct bits in shared/test
+  a: uint
+  b: uint
+  c: uint
+  d: longlong
+  layout size=16 align=8 at 0.0/3 0.5/5 4 8.0/40
+function by_value in shared/test (struct base_point, uint) -> struct base_point
+enum color in shared/test
+  RED = 0
+  GREEN = 5
+  BLUE = 6
+variable counters in shared/test [4]int
+struct empty in shared/test
+function exported_and_inline in shared/test (int) -> int
+struct flexible in shared/test
+  count: int
+  values: []int
+function floats in shared/test (float, double, double) -> bool
+struct inner in shared/test
+  c: char
+function integers in shared/test (short, ushort, int, uint, long, ulong, ulonglong) -> longlong
+variable library_info in shared/test struct {major: int, minor: int}
+variable library_version in shared/test int
+struct list in shared/test
+  next: *struct list
+  where: struct base_point
+  owner: *void
+struct matrix in shared/test
+  m: [4][4]float
+  names: [3]cstring
+enum mode in shared/test
+  MODE_A = 1
+  MODE_B = 2
+function names_later in shared/test (int, cstring) -> int
+enum negative in shared/test
+  MINUS = -1
+  PLUS = 1
+struct nested in shared/test
+  kind: int
+  data: union {i: int, d: double}
+  points: [2]struct {x: int, y: int}
+  more: *struct {x: int, y: int}
+  -: union {unnamed_i: int, : struct {low: short, high: short}}
+  named: struct inner
+  state: uint
+function newer in shared/test introduced=98 () -> int
+function no_prototype in shared/test () -> int
+union number in shared/test
+  i: int
+  f: float
+  d: double
+  bytes: [12]char
+function open_opaque in shared/test () -> *void
+struct packed in shared/test
+  a: uchar
+  b: uint
+  layout size=5 align=1 at 0 1
+struct packed_bits in shared/test
+  a: uchar
+  b: uint
+  layout size=4 align=1 at 0.0/7 0.7/18
+struct packed_to_2 in shared/test
+  a: uchar
+  b: uint
+  c: double
+  layout size=14 align=2 at 0 2 6
+function parameters_decay in shared/test (*int, *[3]int, fn(int) -> int) -> void
+struct plain in shared/test
+  a: uchar
+  size: ulong
+  time: longlong
+  l: long
+function plain_char in shared/test (char, uchar) -> char
+function prototype_later in shared/test (int) -> int
+function removed in shared/test () -> int
+function renamed in shared/test name=renamed_symbol () -> int
+function returns_function in shared/test (int) -> fn(cstring) -> int
+function set_callback in shared/test (fn(*void, int) -> int) -> fn(*void, int) -> int
+function set_logger in shared/test (*void, *void) -> void
+struct size_t2 in shared/test
+  width: int
+  height: int
+function sizes in shared/test (longlong, uchar) -> ulong
+constant static_double in shared/test = 0.10000000000000001
+constant static_int in shared/test = 7
+constant static_text in shared/test = "text"
+function strings in shared/test (cstring, *cstring, *cstring) -> cstring
+function takes_nothing in shared/test () -> void
+union union_pointer in shared/test
+  a: int
+enum unsigned_32 in shared/test
+  TOP_BIT = 2147483648
+enum wide in shared/test
+  WIDE_LOW = 1
+  WIDE_HIGH = 9223372036854775807
+function wide_integer in shared/test (*void) -> void
+enum wide_unsigned in shared/test
+  WIDE_MAX = 18446744073709551615
