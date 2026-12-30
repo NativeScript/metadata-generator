@@ -1,5 +1,6 @@
 #include "metagen/Binary.h"
 
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <memory>
@@ -106,7 +107,9 @@ class Serializer {
     if (version.empty()) return 0;
     int major = 0;
     int minor = 0;
-    std::sscanf(version.c_str(), "%d.%d", &major, &minor);
+    const char* end = version.data() + version.size();
+    const auto parsed = std::from_chars(version.data(), end, major);
+    if (parsed.ptr != end) std::from_chars(parsed.ptr + 1, end, minor);
     const int result = isAndroid_ ? major : major * 8 + minor;
     return result <= UINT8_MAX && minor < 8 ? static_cast<uint8_t>(result) : 0;
   }

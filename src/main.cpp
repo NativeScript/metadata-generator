@@ -14,6 +14,8 @@
 
 #ifdef _WIN32
 #define NOMINMAX
+#include <fcntl.h>
+#include <io.h>
 #include <windows.h>
 #endif
 
@@ -244,6 +246,8 @@ int run(const std::vector<std::string>& arguments) {
 
 #ifdef _WIN32
 int wmain(int count, wchar_t** values) {
+  // The output is the same on every host, line ends included.
+  _setmode(_fileno(stdout), _O_BINARY);
   std::vector<std::string> arguments;
   for (int i = 1; i < count; ++i) {
     int size = WideCharToMultiByte(CP_UTF8, 0, values[i], -1, nullptr, 0,
