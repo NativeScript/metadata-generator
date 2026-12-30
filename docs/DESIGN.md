@@ -3,9 +3,10 @@
 How the NativeScript runtimes get C libraries, and what this repository does for
 them.
 
-Status, 2026-12-29: step 1 of the [order of work](#order-of-work) is built. The
-rest is a plan, backed by throwaway prototypes; what they showed, and what they
-did not, is in [Evidence](#evidence).
+Status, 2026-12-30: steps 1 and 2 of the [order of work](#order-of-work) are
+built here. iOS uses the binary writer in a pull request of its own. The rest is
+a plan, backed by throwaway prototypes; what they showed, and what they did not,
+is in [Evidence](#evidence).
 
 Baseline: NativeScript/android 9.2.0 (`9be27f906`), NativeScript/ios
 `origin/main` `9139538d`, which includes the 39% smaller metadata format
@@ -128,8 +129,8 @@ The build does not need the NDK (3.1 GB installed). It needs:
 
 This is a pinned Gradle dependency, downloaded and cached only when the app or a
 plugin declares a C library. Other apps get nothing. Pinning it also means every
-developer and CI machine generates the same metadata. Whether we may
-redistribute the NDK's headers this way has to be checked.
+developer and CI machine generates the same metadata. The NDK's headers are
+redistributed with it, with their notices.
 
 The time is negligible: reading Vulkan, GLES and zlib for four ABIs takes 0.2 s
 in total. The task's inputs are the headers and the manifests, so it is skipped
@@ -160,13 +161,56 @@ defines a global for each declaration at startup.
 
 Two additions, for all platforms:
 
-1. **A header**: magic, format version, target ABI. A mismatch is an error when
-   the file is opened, not a wrong read later.
-2. **Record layouts**: size, alignment, field offsets in bits, bitfield widths,
-   and unions. A record stores a layout only when it differs from the one the
-   C rules give its fields, so most cost nothing. The generator computes that
-   default itself and compares it with clang's answer. Today the iOS runtime
-   assumes the default for every struct, which is wrong for a packed one.
+1. **A header.** A mismatch is an error when the file is opened, not a wrong read
+   later.
+2. **Record layouts.** A record stores one only when it differs from the default
+   that a runtime computes from the types of the fields. In the iOS 26.2 SDK
+   that is 275 of 1,770 records: 219 packed ones, 47 with bitfields and 9 with
+   a larger alignment. They add 3.3 KB. Without them the iOS runtime reads those
+   at the wrong offsets, `NSDecimal` among them.
+
+### Header
+
+Twelve bytes, in the byte order of the target, before the first table:
+
+| Offset | Size | |
+|---:|---:|---|
+| 0 | 4 | `NSMD` |
+| 4 | 2 | version, 1 |
+| 6 | 1 | size of a pointer |
+| 7 | 1 | size of `long` |
+| 8 | 1 | alignment of a `long long` field |
+| 9 | 1 | alignment of a `double` field |
+| 10 | 2 | 0 |
+
+A runtime refuses a file whose version is not its own, or whose sizes are not
+those of its process. The two alignments are there for 32-bit x86, which is the
+only target that uses 4 for them.
+
+### Layouts
+
+The default is what C does when no attribute says otherwise:
+
+- a field is at the next multiple of its alignment, or at 0 in a union;
+- the alignment of the record is the largest of its fields', and at least 1;
+- the size is rounded up to the alignment;
+- a flexible array has size 0 and the alignment of its element;
+- a vector's size is rounded up to a power of two, and its alignment is its size
+  up to 16.
+
+| Fields (size, alignment) | | Size | Alignment | Offsets |
+|---|---|---:|---:|---|
+| none | struct | 0 | 1 | |
+| (1, 1) (8, 8) (2, 2) | struct | 24 | 8 | 0, 8, 16 |
+| (1, 1) (8, 4) (2, 2) | struct | 16 | 4 | 0, 4, 12 |
+| (1, 1) (8, 8) (12, 4) | union | 16 | 8 | 0, 0, 0 |
+| (4, 4) (0, 8) | struct | 8 | 8 | 0, 8 |
+
+A record with another layout has the flag `1 << 3`, and these variable-length
+integers after its other fields: the size, the alignment, and for each field
+`offset in bits << 1 | is a bitfield`, followed by the width of a bitfield. An
+unnamed record inside a type has a byte instead of the flag: 1 when a layout
+follows, 0 when not.
 
 This is one more format change for iOS, right after ios#661. Its apps regenerate
 on every build, so nothing outside the repository has to follow. In return both
@@ -254,6 +298,12 @@ Rules the reader applies:
   in a second parse. Neither existing generator emits them, and they are most
   of the constants in C libraries: 484 of sqlite's 500 evaluate, and 1,007 of
   the 1,008 in GLES. They are new names on iOS, so there they are opt-in.
+- **Names.** A tag is called what the typedef right after it calls it: `Foo` for
+  `typedef struct _Foo {} Foo;`. C can give a struct and a function the same
+  name; the struct is then `statStruct`, as on iOS.
+- **What cannot be described** is left out, and the generator says why: `long
+  double` where it is not a `double`, `va_list`, vectors, `_Complex`. A pointer
+  to one of those is kept, as a pointer to anything.
 - **Strings.** Plain `char*` is a string whatever the sign of `char`. It is
   unsigned on ARM Android, and both existing generators miss it there.
 - **Not in the first version:** variadic functions, and `static inline`
@@ -302,16 +352,16 @@ Requirements:
 | | Step | Done when |
 |---|---|---|
 | 1 | Repository: reader, model, text dump, test headers (built) | identical output on macOS, Linux and real Windows |
-| 2 | Move the iOS binary and typings writers in; add the header, layouts and typedef names | the full iOS SDK decodes to the same declarations as before |
+| 2 | Move the iOS binary writer in, with a header and layouts; typedef names and typings for C (built) | the full iOS SDK decodes to the same declarations as before |
 | 3 | Android: libffi, call core, scalars, strings, pointers | sqlite3 works in the test app, in both wrapper lifetimes |
 | 4 | Structs, unions, callbacks | the test headers can be called, not just read, on every ABI |
 | 5 | iOS reads C with the shared reader and an Objective-C extension | no declaration of the full SDK differs |
 | 6 | Gradle task, manifests, typings | an app uses a plugin's C library and an NDK one on a machine without the NDK |
 | 7 | V8 fast calls for simple signatures | measured against step 3 |
 
-The model does not keep typedef names yet (`GLenum` is a `uint`,
-`typedef struct _Foo Foo` is only `_Foo`). The typings need them, so they are part
-of step 2.
+The iOS generator shares the binary writer from step 2 on. Its typings writer
+stays its own until step 5: it works on the iOS generator's model, and most of
+it is Objective-C. The one here writes the same shapes for C.
 
 Step 5 does not block the Android steps and can move, but rule 1 above does not
 hold until it is done.
@@ -351,8 +401,39 @@ clang. For sqlite3, zlib, GLES 3.2, Vulkan, AAudio, camera, media, log and six
 libc headers, 1,918 functions in all, clang 18.1.1 and 21 agree for arm64 and
 32-bit ARM, and no type is left unsupported. That took about 0.1 s per ABI.
 
-**Not tested at all:** calling any C function on Android, the layout additions
-to the format, and the Gradle task.
+**The move of the iOS writer.** For the iOS 26.2 SDK, 61,556 declarations in 206
+modules, the iOS generator wrote the same bytes with the writer from here as with
+its own. With the header the file is the same after its first 12 bytes. With
+layouts, what it decodes to differs only by the 275 layouts.
+
+**The shared generator against the iOS one.** Both read the same SDK headers for
+`arm64-apple-ios26.2`: 26 modules, of which sixteen have only C, among them
+Accelerate, libxml2, ICU, SQLite3 and CommonCrypto. What the files decode to was
+compared declaration by declaration, except for the flag that marks what app
+extensions can use, which only iOS has. In the C modules 10,441 of 10,852 are the
+same. The others have a known reason:
+
+- a parameter declared as an array is a pointer here, as C passes it;
+- a pointer to a typedef of a function type (`typedef int f(int); void g(f *);`)
+  is a function pointer here, and a pointer to one on iOS;
+- `asm` names are kept here and dropped on iOS;
+- iOS adds a suffix to six names that nothing here collides with, such as
+  `swap_uuid_commandFunction`;
+- the availability of an unnamed enum reaches its constants only here;
+- unions, and functions that use one, are only here;
+- blocks, Objective-C types and enums that a header declares only for
+  Objective-C are only there;
+- a header read alone does not see types that another module declares.
+
+In the other ten the differences are the same, plus Core Foundation's types,
+which are Objective-C objects on iOS and pointers here. One is not explained:
+libxml2's `uconv_t` keeps its tag's name,
+`_uconv_t`, on iOS.
+
+**The NDK.** Eleven libraries, Vulkan and all of `android/*.h` among them, for the
+four ABIs: every file decodes, and TypeScript accepts all the typings.
+
+**Not tested at all:** calling any C function on Android, and the Gradle task.
 
 To repeat the size comparison: build both generators, give the iOS one a module
 map for each NDK library and `-whitelist-modules-file`, and give both
@@ -361,7 +442,5 @@ its own `lib/clang/17` as `-resource-dir`.
 
 ## Open questions
 
-- **Does iOS adopt the macro constants?** They are useful, but they add names to
-  the metadata of every app that turns them on.
-- **May the NDK's headers be redistributed** with the generator? Without that, an
-  app that uses an NDK library needs the NDK.
+- **Variadic functions.** They are left out, on both platforms. Calling them needs
+  a way to give the types of the extra arguments.
