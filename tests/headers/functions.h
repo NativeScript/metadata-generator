@@ -31,7 +31,11 @@ inline int exported_and_inline(int a) { return a + 3; }
 
 int renamed(void) __asm__("renamed_symbol");
 int gone(void) __attribute__((unavailable));
+int removed(void) __attribute__((availability(android, introduced = 21, obsoleted = 30)));
 int newer(void) __attribute__((availability(android, introduced = 26), availability(ios, introduced = 12.2)));
+
+typedef int function_type(int, base_va_list);
+function_type declared_by_typedef;
 
 typedef float vec4 __attribute__((vector_size(16)));
 vec4 vectors(vec4 a, _Complex double b);

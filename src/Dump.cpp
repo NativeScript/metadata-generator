@@ -1,5 +1,6 @@
 #include "metagen/Dump.h"
 
+#include <cmath>
 #include <cstdio>
 
 namespace metagen {
@@ -99,6 +100,9 @@ struct ValueDump {
   std::string operator()(int64_t value) const { return std::to_string(value); }
   std::string operator()(uint64_t value) const { return std::to_string(value); }
   std::string operator()(double value) const {
+    // C libraries differ in how they print these.
+    if (std::isnan(value)) return "float nan";
+    if (std::isinf(value)) return value < 0 ? "float -inf" : "float inf";
     char text[32];
     std::snprintf(text, sizeof(text), "%.17g", value);
     return std::string("float ") + text;

@@ -1,5 +1,6 @@
 target arm64-apple-ios18.0
 function by_value(point: record base_point, color: enum base_color) -> record base_point
+function declared_by_typedef(int, va_list) -> int
 function exported_and_inline(a: int) -> int
 function floats(a: float, b: double, c: longdouble) -> bool
 function inline_only(a: int) -> int inline
@@ -12,6 +13,7 @@ function open_opaque() -> *record opaque
 function parameters_decay(array: *int, matrix: *[3]int, callback: *fn(int) -> int) -> void
 function plain_char(a: schar, b: uchar) -> char
 function prototype_later(value: int) -> int
+function removed() -> int
 function renamed() -> int symbol=renamed_symbol
 function returns_function(which: int) -> *fn(*const char) -> int
 function set_callback(callback: *fn(*void, int) -> int) -> *fn(*void, int) -> int
@@ -36,9 +38,11 @@ constant FLAG = 16
 constant HUGE = float 1.0000000000000001e+300
 constant JOINED = "ab\x0a\"\xc3\xa9"
 constant MAX_U64 = 18446744073709551615
+constant MINUS_INFINITY = float -inf
 constant MIN_I64 = -9223372036854775808
 constant NAME = "constants"
 constant NEGATIVE = -3
+constant NOT_A_NUMBER = float nan
 constant OTHER_MACRO = 16
 constant SIZE_OF_LONG = 8
 constant TENTH = float 0.10000000000000001

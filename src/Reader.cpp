@@ -348,7 +348,7 @@ void Reader::readFunction(CXCursor cursor) {
   function.symbol = symbol(cursor);
   function.isInline = lib().getCursorLinkage(cursor) != CXLinkage_External ||
                       lib().Cursor_isFunctionInlined(cursor) != 0;
-  function.type = type(lib().getCursorType(cursor));
+  functionType(lib().getCursorType(cursor), function.type);
   for (int i = 0; i < lib().Cursor_getNumArguments(cursor); ++i) {
     function.parameterNames.push_back(
         nameOf(lib().Cursor_getArgument(cursor, i)));
@@ -763,15 +763,15 @@ void Reader::functionType(CXType type, Type& result) {
 Reader::Availability Reader::availability(CXCursor cursor) const {
   Availability result;
   CXPlatformAvailability platforms[16];
-  int isUnavailable = 0;
   int count = lib().getCursorPlatformAvailability(
-      cursor, nullptr, nullptr, &isUnavailable, nullptr, platforms, 16);
-  result.isUnavailable = isUnavailable != 0;
+      cursor, nullptr, nullptr, nullptr, nullptr, platforms, 16);
+  // Also when the target's version no longer has it
+  result.isUnavailable =
+      lib().getCursorAvailability(cursor) == CXAvailability_NotAvailable;
   for (int i = 0; i < std::min(count, 16); ++i) {
     CXPlatformAvailability& platform = platforms[i];
     const char* name = lib().getCString(platform.Platform);
     if (name != nullptr && name == platform_) {
-      result.isUnavailable = result.isUnavailable || platform.Unavailable != 0;
       const CXVersion& version = platform.Introduced;
       if (version.Major > 0) {
         result.introduced = std::to_string(version.Major);

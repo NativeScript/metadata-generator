@@ -29,6 +29,8 @@ static int static_mutable = 3;
 #define TENTH 0.1
 #define TENTH_F 0.1f
 #define HUGE 1e300
+#define MINUS_INFINITY (-__builtin_inf())
+#define NOT_A_NUMBER (-__builtin_nan(""))
 #define NAME "constants"
 #define JOINED "a" "b\n\"" "\xc3\xa9"
 #define WIDE_NAME L"wide"

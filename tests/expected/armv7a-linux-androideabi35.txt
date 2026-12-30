@@ -1,5 +1,6 @@
 target armv7a-linux-androideabi35
 function by_value(point: record base_point, color: enum base_color) -> record base_point
+function declared_by_typedef(int, va_list) -> int
 function exported_and_inline(a: int) -> int
 function floats(a: float, b: double, c: longdouble) -> bool
 function inline_only(a: int) -> int inline
@@ -35,9 +36,11 @@ constant FLAG = 16
 constant HUGE = float 1.0000000000000001e+300
 constant JOINED = "ab\x0a\"\xc3\xa9"
 constant MAX_U64 = 18446744073709551615
+constant MINUS_INFINITY = float -inf
 constant MIN_I64 = -9223372036854775808
 constant NAME = "constants"
 constant NEGATIVE = -3
+constant NOT_A_NUMBER = float nan
 constant OTHER_MACRO = 16
 constant SIZE_OF_LONG = 4
 constant TENTH = float 0.10000000000000001
@@ -154,5 +157,6 @@ enum wide: ulonglong
 enum wide_unsigned: ulonglong
   WIDE_MAX = 18446744073709551615
 skipped gone: unavailable
+skipped removed: unavailable
 skipped static_array: static, and not a constant
 skipped static_mutable: static, and not a constant

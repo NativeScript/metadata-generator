@@ -36,6 +36,7 @@ namespace metagen {
   X(getCursorLinkage)                 \
   X(getCursorLocation)                \
   X(getCursorExtent)                  \
+  X(getCursorAvailability)            \
   X(getCursorPlatformAvailability)    \
   X(disposeCXPlatformAvailability)    \
   X(getExpansionLocation)             \
