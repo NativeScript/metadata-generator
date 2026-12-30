@@ -336,6 +336,28 @@ Requirements:
   worker that is closing is logged and dropped, never thrown: an exception
   there kills the process.
 
+### Call plans
+
+libffi works out where each argument goes on every call. A plan does that once
+per signature: a list of what to convert and which register it goes in. One
+precompiled call then loads every argument register, and the C function reads
+only those it expects.
+
+- **The plan comes from the signature, never from the arguments.** Each call still
+  checks every value. One that is not the simple case goes through the general
+  converter, so results and errors do not change, and C is called only once all
+  of them have converted.
+- **libffi stays** for what does not fit: arguments on the stack, structs until
+  plans know them, and the 32-bit ABIs.
+- **No generated code**, so it works on iOS devices. The part that places registers
+  and calls is separate from C metadata, in `runtime-common`: iOS can put its
+  own converters in front of it before step 5, for `objc_msgSend` too. Variadic
+  methods and the x86_64 `objc_msgSend` variants stay on libffi there, and
+  Apple's arm64 wants 8- and 16-bit arguments widened by the caller.
+- **Generating machine code per signature** was considered and left out: it would
+  save about 3 ns more a call, for an assembler per ABI that iOS devices could
+  not run.
+
 ## Keeping platforms from drifting
 
 1. There is one C reader. No platform has its own.
@@ -358,7 +380,8 @@ Requirements:
 | 4 | Structs and unions, by value and in callbacks | the test headers can be called, not just read, on every ABI |
 | 5 | iOS reads C with the shared reader and an Objective-C extension | no declaration of the full SDK differs |
 | 6 | Gradle task, manifests, typings | an app uses a plugin's C library and an NDK one on a machine without the NDK |
-| 7 | V8 fast calls for simple signatures | measured against step 3 |
+| 7 | [Call plans](#call-plans) on Android, then for iOS's C and Objective-C calls | the shared cases give the same results and errors on both paths, and calls are measured on a phone before and after |
+| 8 | V8 fast calls for simple signatures, opt-in per function, if step 7 leaves a need | measured against step 7 |
 
 The iOS generator shares the binary writer from step 2 on. Its typings writer
 stays its own until step 5: it works on the iOS generator's model, and most of
@@ -444,6 +467,19 @@ emulator. 29 cases of the call core pass there too, and:
 
 The optimized arm64 library grew by 131 KB, from 25.0 MB. No NDK library was
 called, and call speed was not measured.
+
+**Call plans.** Nanoseconds a call from optimized JS, the median of seven runs of a
+million, with a prototype on an arm64 Mac:
+
+| | step 3 | plan | C++ written for the signature |
+|---|---|---|---|
+| `int f(int)` | 27 | 11 | 7.5 |
+| `double f(handle)` | 31 | 17.5 | 14 |
+| `int f("hello world")` | 33 | 23 | 19 to 22 |
+
+An empty callback takes 3 to 4, and `ffi_call` alone 10.5. The prototype handled
+four types and had no general converter to fall back to. Nothing was measured on
+a phone or for Objective-C.
 
 **Not tested at all:** the Gradle task.
 
