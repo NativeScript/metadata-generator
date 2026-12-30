@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format:
+    name: clang-format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: pipx install clang-format==22.1.8
+      - run: git ls-files -z 'include/*.h' 'src/*.cpp' 'tests/*.cpp' | xargs -0 clang-format --dry-run --Werror
+
+  test:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest, windows-11-arm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cmake -S . -B build
+      - run: cmake --build build --config Release --parallel
+      - run: cmake --build build --config Release --target metagen_linked_libclang
+      - run: ctest --test-dir build -C Release --output-on-failure
+
+  # The other tests use the pinned libclang.
+  other-clangs:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: clang 17, os: ubuntu-24.04, package: libclang1-17t64, version: 17 }
+          - { name: clang 20, os: ubuntu-24.04, package: libclang1-20, version: 20 }
+          - { name: Apple clang, os: macos-latest }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find libclang
+        env:
+          PACKAGE: ${{ matrix.package }}
+          VERSION: ${{ matrix.version }}
+        run: |
+          if [ -n "$PACKAGE" ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq "$PACKAGE"
+            path="/usr/lib/llvm-$VERSION/lib/libclang.so.1"
+          else
+            path="$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib/libclang.dylib"
+          fi
+          ls -l "$path"
+          echo "LIBCLANG=$path" >> "$GITHUB_ENV"
+      - run: cmake -S . -B build -DMETAGEN_LIBCLANG="$LIBCLANG"
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
