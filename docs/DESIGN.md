@@ -314,6 +314,14 @@ An NDK library is declared too, but by name alone: `android/ndk-libraries.json`
 has its headers and its `.so`, in the format of the manifest. It leaves out
 functions that take a `JNIEnv`.
 
+A library can list C files instead of naming a `.so`: `"sources":
+["sources/mylib.c"]`. The app's build compiles them with the NDK's clang, a
+plugin's as well as the app's own, and gives them the same `defines` as the
+reader, so that a struct has one layout on both sides. The CLI's AAR build could
+do it for plugins, so that an app that uses one needs no NDK; its Gradle template
+compiles no C today. C++ is left out: the C++ runtime would come along, once per
+library or as a file that others ship too.
+
 A prefab package carries headers and one `.so` per ABI, so the manifest could
 name one instead. It is not built yet. Such a package may have its `.so` files
 only for CMake to find (Google's curl and OpenSSL do), and then the build has to
@@ -409,6 +417,7 @@ only those it expects.
 | 4 | Structs and unions, by value and in callbacks (built) | the test headers can be called, not just read, on every ABI |
 | 5 | iOS reads C with the shared reader and an Objective-C extension | no declaration of the full SDK differs |
 | 6 | Gradle task, manifests, typings (built, but for prefab packages) | an app uses a plugin's C library and an NDK one on a machine without the NDK |
+| 6b | C files in the manifest, compiled by the app's build (built); by the CLI's AAR build, later | a plugin with only C and headers works in an app |
 | 7 | [Call plans](#call-plans) on Android, then for iOS's C and Objective-C calls | the shared cases give the same results and errors on both paths, and calls are measured on a phone before and after |
 | 8 | V8 fast calls for simple signatures, opt-in per function, if step 7 leaves a need | measured against step 7 |
 
