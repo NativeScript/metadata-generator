@@ -121,18 +121,22 @@ Because the generator and the runtime come from the same package, the format is
 never read by another version. It can change in any release, as it did in
 ios#436 and ios#661, and plugin authors have nothing to generate or republish.
 
-The build does not need the NDK (3.1 GB installed). It needs:
+The build does not need the NDK (3.1 GB installed). It downloads two archives of
+a release of this repository:
 
 | | Compressed |
 |---|---:|
-| libclang for the host | 24-26 MB (Linux, Windows) |
-| the NDK's C headers | 2.1 MB |
-| clang's builtin headers | 1.2 MB |
+| the generator and libclang, for the host | 26 MB |
+| the NDK's C headers, clang's own and the list of NDK libraries | 3.7 MB |
 
-This is a pinned Gradle dependency, downloaded and cached only when the app or a
-plugin declares a C library. Other apps get nothing. Pinning it also means every
-developer and CI machine generates the same metadata. The NDK's headers are
-redistributed with it, with their notices.
+Gradle downloads and caches them, and checks them against pinned hashes, only
+when the app or a plugin declares a C library. Other apps get nothing. Pinning
+them also means every developer and CI machine generates the same metadata. The
+NDK's headers are redistributed with their notices.
+
+The headers are r29's. Clang's own have to match libclang, as they use its
+builtins, so they are those of r27d, whose clang is also 18. r27d alone would
+not do: its `surface_control.h` is not valid C.
 
 The time is negligible: reading Vulkan, GLES and zlib for four ABIs takes 0.2 s
 in total. The task's inputs are the headers and the manifests, so it is skipped
@@ -302,9 +306,18 @@ A library exports what its listed headers declare, not what they include. For a
 header that only includes others, such as `vulkan/vulkan.h`, `"exports":
 ["vulkan/*.h"]` names the files that count as the library's.
 
-A prefab package already carries headers and one `.so` per ABI, so for one of
-those the manifest can leave out the paths. An NDK library is declared too, but
-by name alone: the generator knows its headers and its `.so`.
+Headers are looked up in the folder `include` next to the manifest, then among
+the NDK's. `"defines": ["SQLITE_HAS_CODEC"]` is for headers that hide functions
+behind a macro, as several of the NDK's do.
+
+An NDK library is declared too, but by name alone: `android/ndk-libraries.json`
+has its headers and its `.so`, in the format of the manifest. It leaves out
+functions that take a `JNIEnv`.
+
+A prefab package carries headers and one `.so` per ABI, so the manifest could
+name one instead. It is not built yet. Such a package may have its `.so` files
+only for CMake to find (Google's curl and OpenSSL do), and then the build has to
+put them in the APK too, with those they depend on and the C++ runtime.
 
 Rules the reader applies:
 
@@ -395,7 +408,7 @@ only those it expects.
 | 3 | Android: libffi, call core, scalars, strings, pointers, and functions C calls (built) | sqlite3 works in the test app, in both wrapper lifetimes |
 | 4 | Structs and unions, by value and in callbacks (built) | the test headers can be called, not just read, on every ABI |
 | 5 | iOS reads C with the shared reader and an Objective-C extension | no declaration of the full SDK differs |
-| 6 | Gradle task, manifests, typings | an app uses a plugin's C library and an NDK one on a machine without the NDK |
+| 6 | Gradle task, manifests, typings (built, but for prefab packages) | an app uses a plugin's C library and an NDK one on a machine without the NDK |
 | 7 | [Call plans](#call-plans) on Android, then for iOS's C and Objective-C calls | the shared cases give the same results and errors on both paths, and calls are measured on a phone before and after |
 | 8 | V8 fast calls for simple signatures, opt-in per function, if step 7 leaves a need | measured against step 7 |
 
