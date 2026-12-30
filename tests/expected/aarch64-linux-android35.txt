@@ -1,0 +1,159 @@
+target aarch64-linux-android35
+function by_value(point: record base_point, color: enum base_color) -> record base_point
+function exported_and_inline(a: int) -> int
+function floats(a: float, b: double, c: longdouble) -> bool
+function inline_only(a: int) -> int inline
+function inline_static(a: int) -> int inline
+function integers(a: short, b: ushort, c: int, d: uint, e: long, f: ulong, g: ulonglong) -> longlong
+function names_later(count: int, text: *const char) -> int
+function newer() -> int introduced=26
+function no_prototype() -> int
+function open_opaque() -> *record opaque
+function parameters_decay(array: *int, matrix: *[3]int, callback: *fn(int) -> int) -> void
+function plain_char(a: schar, b: uchar) -> char
+function prototype_later(value: int) -> int
+function renamed() -> int symbol=renamed_symbol
+function returns_function(which: int) -> *fn(*const char) -> int
+function set_callback(callback: *fn(*void, int) -> int) -> *fn(*void, int) -> int
+function set_logger(logger: *fn(*void, *const char, va_list) -> void, context: *void) -> void
+function sizes(a: long, b: uchar) -> ulong
+function strings(out: *char, list: *const *const char, end: **char) -> *const char
+function takes_nothing() -> void
+function variadic(format: *const char, ...) -> int
+function vectors(a: unsupported "__attribute__((__vector_size__(4 * sizeof(float)))) float", b: unsupported "_Complex double") -> unsupported "__attribute__((__vector_size__(4 * sizeof(float)))) float"
+function wide_integer(value: *unsupported "__int128") -> void
+function with_va_list(format: *const char, arguments: va_list) -> int
+variable counters: [4]int
+variable library_info: record library_info
+variable library_version: const int
+constant AFTER_UNBALANCED = 2
+constant BEFORE_UNBALANCED = 1
+constant CALLED = 3
+constant CAST = 44
+constant CHARACTER = 97
+constant ENUM_VALUE = 5
+constant FLAG = 16
+constant HUGE = float 1.0000000000000001e+300
+constant JOINED = "ab\x0a\"\xc3\xa9"
+constant MAX_U64 = 18446744073709551615
+constant MIN_I64 = -9223372036854775808
+constant NAME = "constants"
+constant NEGATIVE = -3
+constant OTHER_MACRO = 16
+constant SIZE_OF_LONG = 8
+constant TENTH = float 0.10000000000000001
+constant TENTH_F = float 0.10000000149011612
+constant UNNAMED_BIG = 4294967295
+constant UNNAMED_ONE = 1
+constant ZERO = 0
+constant static_double = float 0.10000000000000001
+constant static_int = 7
+constant static_text = "text"
+struct alias_tag size=4 align=4
+  0 a: int
+struct aligned size=32 align=16
+  0 a: uchar
+  16 b: uint
+struct aligned_whole size=64 align=64
+  0 a: int
+struct base_point size=16 align=8 dependency
+  0 x: double
+  8 y: double
+struct bits size=16 align=8
+  0 a/3: uint
+  0.5 b/5: uint
+  4 c: uint
+  8 d/40: long
+struct empty size=0 align=1
+struct flexible size=4 align=4
+  0 count: int
+  4 values: []int
+struct function_table size=56 align=8
+  0 open: *fn(*record function_table, *const char) -> int
+  8 close: *fn(*record function_table) -> void
+  16 log: *fn(*const char, va_list) -> void
+  24 saved: va_list
+struct inner size=1 align=1
+  0 c: char
+struct library_info size=8 align=4
+  0 major: int
+  4 minor: int
+struct list size=32 align=8
+  0 next: *record list
+  8 where: record base_point
+  24 owner: const *const record opaque
+struct matrix size=88 align=8
+  0 m: [4][4]float
+  64 names: [3]*const char
+struct nested size=56 align=8
+  0 kind: int
+  8 data: record nested.data
+  16 points: [2]record nested.points
+  32 more: *record nested.points
+  40 -: record nested.4
+  44 named: record inner
+  48 state: enum nested.state
+union nested.4 size=4 align=4
+  0 unnamed_i: int
+  0 -: record nested.4.1
+struct nested.4.1 size=4 align=2
+  0 low: short
+  2 high: short
+union nested.data size=8 align=8
+  0 i: int
+  0 d: double
+struct nested.points size=8 align=4
+  0 x: int
+  4 y: int
+union number size=16 align=8
+  0 i: int
+  0 f: float
+  0 d: double
+  0 bytes: [12]char
+struct opaque opaque
+struct packed size=5 align=1
+  0 a: uchar
+  1 b: uint
+struct packed_bits size=4 align=1
+  0 a/7: uchar
+  0.7 b/18: uint
+struct packed_to_2 size=14 align=2
+  0 a: uchar
+  2 b: uint
+  6 c: double
+struct plain size=32 align=8
+  0 a: uchar
+  8 size: ulong
+  16 time: long
+  24 l: long
+struct size_t2 size=8 align=4
+  0 width: int
+  4 height: int
+union union_pointer size=4 align=4
+  0 a: int
+enum base_color: uint dependency
+  BASE_RED = 0
+  BASE_GREEN = 5
+enum color: uint
+  RED = 0
+  GREEN = 5
+  BLUE = 6
+enum mode: uint
+  MODE_A = 1
+  MODE_B = 2
+enum negative: int
+  MINUS = -1
+  PLUS = 1
+enum nested.state: uint
+  NESTED_A = 0
+  NESTED_B = 1
+enum unsigned_32: uint
+  TOP_BIT = 2147483648
+enum wide: ulong
+  WIDE_LOW = 1
+  WIDE_HIGH = 9223372036854775807
+enum wide_unsigned: ulong
+  WIDE_MAX = 18446744073709551615
+skipped gone: unavailable
+skipped static_array: static, and not a constant
+skipped static_mutable: static, and not a constant
