@@ -12,13 +12,13 @@ binary format.
 
 ```sh
 metadata-generator generate \
-  --module shared/sqlite3 \
+  --module android/sqlite3 \
   --library libsqlite3.so \
   --libclang <path to libclang.so, .dylib or .dll> \
   --target aarch64-linux-android35 \
   --header sqlite3.h \
   --output sqlite3.bin \
-  --typings 'ns!shared!sqlite3.d.ts' \
+  --typings 'ns!android!sqlite3.d.ts' \
   --skipped skipped.txt \
   -- --sysroot=<sysroot> -resource-dir <clang's lib/clang/<version>> -I<folder>
 ```

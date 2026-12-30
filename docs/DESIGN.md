@@ -5,9 +5,9 @@ them.
 
 Status, 2026-12-30: steps 1 and 2 of the [order of work](#order-of-work) are
 built here. iOS uses the binary writer in a pull request of its own. Step 3 is
-built and in review: NativeScript/libffi-buildscripts#3,
-NativeScript/runtime-common#8 and NativeScript/android#2212. The rest is a plan, backed by throwaway prototypes; what they showed, and what they did not,
-is in [Evidence](#evidence).
+built, and in review in NativeScript/android#2212. The rest is a plan, backed by
+throwaway prototypes; what they showed, and what they did not, is in
+[Evidence](#evidence).
 
 Baseline: NativeScript/android 9.2.0 (`9be27f906`), NativeScript/ios
 `origin/main` `9139538d`, which includes the 39% smaller metadata format
@@ -15,8 +15,8 @@ Baseline: NativeScript/android 9.2.0 (`9be27f906`), NativeScript/ios
 
 ## Summary
 
-- **Android gets C libraries** through `ns:native/shared/<library>` and
-  `ns:native/android/lib<name>`. No C globals.
+- **Android gets C libraries** through `ns:native/android/<library>`. No C
+  globals.
 - **One C reader for every platform**, in this repository. It is written against
   libclang's C API.
   Android, Linux and Windows run it on a stock libclang; iOS links it with
@@ -246,17 +246,29 @@ On iOS, C and Objective-C stay in one file.
 
 ```js
 const { namespace } = require("ns:native");
-const sqlite = namespace("ns:native/shared/sqlite3");
+const sqlite = namespace("ns:native/android/sqlite3");
 const log = namespace("ns:native/android/liblog");
 ```
 
-- `ns:native/shared/<library>` is a library more than one platform can have.
-  `ns:native/android/lib<name>` is an NDK library.
+- A library belongs to its platform: `ns:native/android/<library>`, as a clang
+  module is `ns:native/ios/<module>`. Whoever declares it chooses the name, and
+  an NDK library's is `lib<name>`. The name is not that of the `.so`, so an app
+  can have several SQLites, each with a name and a `.so` of its own. The `.so`
+  names have to differ: an APK holds one file of each name per ABI.
+- `ns:native/shared/<library>` is the same namespace under the name every
+  platform has, as it already is on iOS. A plugin that names its library alike on
+  each platform is imported by one specifier. It never finds a JVM package, and
+  it promises the name only: the functions are those of each platform's headers.
+- The metadata records the platform's name, such as `android/sqlite3`.
 - The existing contract applies unchanged: lazy, read-only, one object per
   namespace and realm. A function the metadata lists but the device lacks reads
   as `undefined`.
-- `lib<name>` could also be a JVM package. The build fails if an app has both.
-- No globals, so typings exist only in the module form.
+- One name has one meaning. Identical declarations count as one, as when two
+  plugins ask for `liblog`. The build fails when two libraries share a name, or
+  a library and a JVM package do.
+- No globals, so typings exist only in the module form. They are those of the
+  `android` specifier. How `shared` ones are typed is open until step 6: a
+  project for two platforms has the declarations of both.
 - `ns:interop` gains the members iOS exports: `Pointer`, `Reference`,
   `FunctionReference`, `sizeof`, `alloc`, `free`, `handleof`,
   `stringFromCString` and `types`. iOS is the specification.
@@ -274,13 +286,14 @@ The declaration is a manifest, in a plugin or an app:
 {
   "libraries": {
     "sqlite3": {
-      "namespace": "shared",
       "library": "libsqlite3.so",
       "headers": ["sqlite3.h"]
     }
   }
 }
 ```
+
+The key is the name in `ns:native`.
 
 A library exports what its listed headers declare, not what they include. For a
 header that only includes others, such as `vulkan/vulkan.h`, `"exports":

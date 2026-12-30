@@ -47,7 +47,7 @@ dump:
   --output <path>     write to a file instead of the standard output
 
 generate:
-  --module <name>     what follows "ns:native/" in an import: shared/sqlite3
+  --module <name>     what follows "ns:native/" in an import: android/sqlite3
   --library <name>    what the runtime loads to find the symbols: libsqlite3.so
   --system            the library belongs to the platform
   --output <path>     where to write the metadata

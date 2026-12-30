@@ -9,7 +9,7 @@
 namespace metagen {
 
 struct ModuleOptions {
-  // What follows "ns:native/" in an import, such as "shared/sqlite3"
+  // What follows "ns:native/" in an import, such as "android/sqlite3"
   std::string name;
   // What a runtime loads to find the module's symbols, such as "libsqlite3.so"
   std::vector<std::string> libraries;
