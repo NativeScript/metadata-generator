@@ -4,8 +4,9 @@ How the NativeScript runtimes get C libraries, and what this repository does for
 them.
 
 Status, 2026-12-30: steps 1 and 2 of the [order of work](#order-of-work) are
-built here. iOS uses the binary writer in a pull request of its own. The rest is
-a plan, backed by throwaway prototypes; what they showed, and what they did not,
+built here. iOS uses the binary writer in a pull request of its own. Step 3 is
+built and in review: NativeScript/libffi-buildscripts#3,
+NativeScript/runtime-common#8 and NativeScript/android#2212. The rest is a plan, backed by throwaway prototypes; what they showed, and what they did not,
 is in [Evidence](#evidence).
 
 Baseline: NativeScript/android 9.2.0 (`9be27f906`), NativeScript/ios
@@ -315,7 +316,7 @@ Rules the reader applies:
 A plain C++ call core in `runtime-common`, on libffi, with no JNI or
 Objective-C in it. NativeScript/runtimes has C calls too, but in Objective-C++
 files, so they are a reference rather than something to share. Android needs a
-libffi build first; `libffi-buildscripts` lists it as planned.
+libffi build first, which `libffi-buildscripts` makes.
 
 Requirements:
 
@@ -353,8 +354,8 @@ Requirements:
 |---|---|---|
 | 1 | Repository: reader, model, text dump, test headers (built) | identical output on macOS, Linux and real Windows |
 | 2 | Move the iOS binary writer in, with a header and layouts; typedef names and typings for C (built) | the full iOS SDK decodes to the same declarations as before |
-| 3 | Android: libffi, call core, scalars, strings, pointers | sqlite3 works in the test app, in both wrapper lifetimes |
-| 4 | Structs, unions, callbacks | the test headers can be called, not just read, on every ABI |
+| 3 | Android: libffi, call core, scalars, strings, pointers, and functions C calls (built) | sqlite3 works in the test app, in both wrapper lifetimes |
+| 4 | Structs and unions, by value and in callbacks | the test headers can be called, not just read, on every ABI |
 | 5 | iOS reads C with the shared reader and an Objective-C extension | no declaration of the full SDK differs |
 | 6 | Gradle task, manifests, typings | an app uses a plugin's C library and an NDK one on a machine without the NDK |
 | 7 | V8 fast calls for simple signatures | measured against step 3 |
@@ -433,7 +434,18 @@ libxml2's `uconv_t` keeps its tag's name,
 **The NDK.** Eleven libraries, Vulkan and all of `android/*.h` among them, for the
 four ABIs: every file decodes, and TypeScript accepts all the typings.
 
-**Not tested at all:** calling any C function on Android, and the Gradle task.
+**Calling C on Android (step 3).** SQLite 3.55.0, from its own metadata, opens
+databases in memory and in a file, binds and reads every type, reports errors and
+calls SQL functions written in JS, in both wrapper lifetimes, on an arm64
+emulator. 29 cases of the call core pass there too, and:
+
+- for armeabi-v7a and x86, with Android's V8 and libffi, under emulation;
+- for x86_64 only with the Mac Catalyst V8: the Android build has not run.
+
+The optimized arm64 library grew by 131 KB, from 25.0 MB. No NDK library was
+called, and call speed was not measured.
+
+**Not tested at all:** the Gradle task.
 
 To repeat the size comparison: build both generators, give the iOS one a module
 map for each NDK library and `-whitelist-modules-file`, and give both
