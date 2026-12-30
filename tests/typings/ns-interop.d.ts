@@ -10,7 +10,7 @@ declare module "ns:interop" {
     (...parameters: any[]): any;
   }
   export interface StructType<T> {
-    new (fields?: T): T;
+    new (fields?: { [K in keyof T]?: unknown }): T;
   }
 }
 

@@ -9,6 +9,7 @@ import {
   set_logger,
   stat,
   statStruct,
+  string as StringUnion,
   use_both,
   with as with_,
 } from "ns:native/shared/test";
@@ -20,7 +21,7 @@ const result: both = use_both(new bothStruct({ a: size }));
 const isPear: boolean = pick(1) === FRUIT_PEAR;
 const instance = new Class();
 const first: Num = { number: instance.in };
-const second: Str = { i: result.b };
+const second: Str = new StringUnion({ i: result.b });
 const third: Delete = delete_first;
 with_(null, first, second, third, 1, 2);
 

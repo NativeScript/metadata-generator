@@ -143,15 +143,31 @@ class Typings {
     const bool isRenamed = name != exports_.nameOf(record);
     const std::string keyword = isRenamed ? "" : "export ";
     out_ += "\n" + keyword + "interface " + name + " {\n";
-    for (const Field& field : record.fields) {
-      if (field.name.empty()) continue;
-      out_ += "\t" + field.name + ": " + toString(field.type) + ";\n";
+    for (const std::string& field : fields(record)) {
+      out_ += "\t" + field + ";\n";
     }
     out_ += "}\n";
-    if (!record.isUnion) {
-      out_ += keyword + "var " + name + ": interop.StructType<" + name + ">;\n";
+    out_ += keyword + "var " + name + ": interop.StructType<" + name + ">;\n";
+    if (isRenamed) writeRename(name, exports_.nameOf(record), false);
+  }
+
+  // The fields of an unnamed member are its parent's, as in C.
+  std::vector<std::string> fields(const Record& record) {
+    std::vector<std::string> result;
+    for (const Field& field : record.fields) {
+      if (!field.name.empty()) {
+        result.push_back(field.name + ": " + toString(field.type));
+        continue;
+      }
+      const Shape shape = exports_.shape(field.type);
+      if (shape.kind != Shape::Record && shape.kind != Shape::UnnamedRecord) {
+        continue;
+      }
+      for (std::string& member : fields(*shape.record)) {
+        result.push_back(std::move(member));
+      }
     }
-    if (isRenamed) writeRename(name, exports_.nameOf(record), record.isUnion);
+    return result;
   }
 
   // Values past INT64_MAX are negative, as they are in the enum object.
@@ -209,9 +225,8 @@ class Typings {
         return typeName(*shape.record);
       case Shape::UnnamedRecord: {
         std::string result = "{ ";
-        for (const Field& field : shape.record->fields) {
-          if (field.name.empty()) continue;
-          result += field.name + ": " + toString(field.type) + "; ";
+        for (const std::string& field : fields(*shape.record)) {
+          result += field + "; ";
         }
         return result + "}";
       }

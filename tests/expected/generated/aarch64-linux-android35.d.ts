@@ -106,6 +106,9 @@ export interface nested {
 	data: { i: number; d: number; };
 	points: interop.Reference<{ x: number; y: number; }>;
 	more: interop.Pointer | interop.Reference<{ x: number; y: number; }> | null;
+	unnamed_i: number;
+	low: number;
+	high: number;
 	named: inner;
 	state: number;
 }
@@ -117,7 +120,8 @@ interface _number {
 	d: number;
 	bytes: interop.Reference<number>;
 }
-export type { _number as number };
+var _number: interop.StructType<_number>;
+export { _number as number };
 
 export interface packed {
 	a: number;
@@ -155,6 +159,7 @@ export var size_t2: interop.StructType<size_t2>;
 export interface union_pointer {
 	a: number;
 }
+export var union_pointer: interop.StructType<union_pointer>;
 
 export const enum base_color {
 	BASE_RED = 0,

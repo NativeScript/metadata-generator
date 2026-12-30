@@ -63,7 +63,8 @@ export var statStruct: interop.StructType<statStruct>;
 interface _string {
 	i: number;
 }
-export type { _string as string };
+var _string: interop.StructType<_string>;
+export { _string as string };
 
 export const enum day {
 	DAY_1ST = 0,
