@@ -4,9 +4,8 @@ Reads the headers of C libraries and describes what they declare, so that the
 [NativeScript](https://nativescript.org) runtimes can call them from JavaScript.
 It runs in the build of an app, on macOS, Linux and Windows.
 
-It writes binary metadata for a runtime and typings for TypeScript. The runtimes
-do not use it for C yet; [docs/DESIGN.md](docs/DESIGN.md) has the plan and the
-binary format.
+It writes binary metadata for a runtime and typings for TypeScript.
+[docs/DESIGN.md](docs/DESIGN.md) has the design and the binary format.
 
 ## Usage
 
@@ -37,6 +36,22 @@ header it comes from.
 
 Any libclang from 17 on works, Apple's included. The tests download 18.1.1.
 
+## Releases
+
+A release has everything the build of an app needs, so that nobody has to
+install the NDK or a clang:
+
+- `metadata-generator-<version>-<host>.zip`: the generator and the libclang it
+  loads, for macOS, Linux and Windows on x64 and arm64.
+- `metadata-generator-<version>-android.zip`: the NDK's C headers, clang's own,
+  and `ndk-libraries.json`, which says which headers make up each NDK library
+  and which target to read each ABI for.
+
+To make one, push a tag such as `v1.0.0`. Every push to `main` that changes the
+packaging builds and checks the archives without publishing them.
+`android/check.py` reads all of the NDK with them. With `--ndk` it also lists
+the functions of the NDK's `.so` files that `ndk-libraries.json` leaves out.
+
 ## Layout
 
 - `include/metagen/`: the library.
@@ -52,6 +67,7 @@ Any libclang from 17 on works, Apple's included. The tests download 18.1.1.
   needs only C++17 and no RTTI, for a generator with a model of its own, as
   iOS has. `-DMETAGEN_FORMAT_ONLY=ON` builds nothing else.
 - `src/main.cpp`: the command.
+- `android/`, `release/`: what goes into a release.
 - `third_party/clang-c-18.1.1/`: libclang's headers, unmodified.
 - Formatting: clang-format 22.1.8, which CI enforces.
 

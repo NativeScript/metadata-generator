@@ -3,7 +3,12 @@
 # shared library.
 function(metagen_fetch_libclang result)
   set(version 18.1.1)
-  string(TOLOWER "${CMAKE_HOST_SYSTEM_PROCESSOR}" processor)
+  # libclang has to match the program that loads it, not the machine.
+  set(processor "${CMAKE_HOST_SYSTEM_PROCESSOR}")
+  if(CMAKE_OSX_ARCHITECTURES)
+    set(processor "${CMAKE_OSX_ARCHITECTURES}")
+  endif()
+  string(TOLOWER "${processor}" processor)
   if(processor MATCHES "^(arm64|aarch64)$")
     set(host "${CMAKE_HOST_SYSTEM_NAME}-arm64")
   else()

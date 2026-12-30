@@ -1,0 +1,156 @@
+{
+  "targets": {
+    "arm64-v8a": "aarch64-linux-android35",
+    "armeabi-v7a": "armv7a-linux-androideabi35",
+    "x86": "i686-linux-android35",
+    "x86_64": "x86_64-linux-android35"
+  },
+  "libraries": {
+    "libEGL": {
+      "library": "libEGL.so",
+      "headers": ["EGL/egl.h", "EGL/eglext.h"],
+      "defines": ["EGL_EGLEXT_PROTOTYPES"]
+    },
+    "libGLESv1_CM": {
+      "library": "libGLESv1_CM.so",
+      "headers": ["GLES/gl.h", "GLES/glext.h"],
+      "defines": ["GL_GLEXT_PROTOTYPES"]
+    },
+    "libGLESv2": {
+      "library": "libGLESv2.so",
+      "headers": ["GLES2/gl2.h", "GLES2/gl2ext.h"],
+      "defines": ["GL_GLEXT_PROTOTYPES"]
+    },
+    "libGLESv3": {
+      "library": "libGLESv3.so",
+      "headers": ["GLES3/gl32.h", "GLES2/gl2ext.h"],
+      "defines": ["GL_GLEXT_PROTOTYPES"]
+    },
+    "libOpenMAXAL": {
+      "library": "libOpenMAXAL.so",
+      "headers": ["OMXAL/OpenMAXAL.h", "OMXAL/OpenMAXAL_Android.h"]
+    },
+    "libOpenSLES": {
+      "library": "libOpenSLES.so",
+      "headers": ["SLES/OpenSLES.h", "SLES/OpenSLES_Android.h"],
+      "exports": ["SLES/OpenSLES_Android*.h"]
+    },
+    "libaaudio": {
+      "library": "libaaudio.so",
+      "headers": ["aaudio/AAudio.h"]
+    },
+    "libamidi": {
+      "library": "libamidi.so",
+      "headers": ["amidi/AMidi.h"]
+    },
+    "libandroid": {
+      "library": "libandroid.so",
+      "headers": [
+        "android/asset_manager.h", "android/choreographer.h", "android/configuration.h",
+        "android/font.h", "android/font_matcher.h", "android/hardware_buffer.h",
+        "android/hdr_metadata.h", "android/input.h", "android/keycodes.h", "android/looper.h",
+        "android/multinetwork.h", "android/native_activity.h", "android/native_window.h",
+        "android/obb.h", "android/performance_hint.h", "android/permission_manager.h",
+        "android/rect.h", "android/sensor.h", "android/sharedmem.h", "android/storage_manager.h",
+        "android/surface_control.h", "android/surface_control_input_receiver.h",
+        "android/surface_texture.h", "android/system_fonts.h", "android/thermal.h",
+        "android/trace.h", "android/window.h", "android/data_space.h"
+      ]
+    },
+    "libbinder_ndk": {
+      "library": "libbinder_ndk.so",
+      "headers": [
+        "android/binder_ibinder.h", "android/binder_parcel.h", "android/binder_status.h",
+        "android/persistable_bundle.h"
+      ]
+    },
+    "libc": {
+      "library": "libc.so",
+      "headers": [
+        "android/api-level.h", "arpa/inet.h", "ctype.h", "dirent.h", "errno.h", "fcntl.h",
+        "fnmatch.h", "ftw.h", "getopt.h", "glob.h", "grp.h", "iconv.h", "ifaddrs.h", "inttypes.h",
+        "langinfo.h", "libgen.h", "locale.h", "malloc.h", "net/if.h", "netdb.h", "netinet/in.h",
+        "poll.h", "pthread.h", "pwd.h", "regex.h", "sched.h", "search.h", "semaphore.h",
+        "signal.h", "spawn.h", "stdio.h", "stdlib.h", "string.h", "strings.h", "sys/auxv.h",
+        "sys/epoll.h", "sys/eventfd.h", "sys/file.h", "sys/inotify.h", "sys/ipc.h", "sys/mman.h",
+        "sys/mount.h", "sys/pidfd.h", "sys/prctl.h", "sys/random.h", "sys/resource.h",
+        "sys/select.h", "sys/sendfile.h", "sys/shm.h", "sys/signalfd.h", "sys/socket.h",
+        "sys/stat.h", "sys/statfs.h", "sys/statvfs.h", "sys/syscall.h", "sys/sysinfo.h",
+        "sys/system_properties.h", "sys/time.h", "sys/timerfd.h", "sys/times.h", "sys/uio.h",
+        "sys/un.h", "sys/utsname.h", "sys/wait.h", "sys/xattr.h", "syslog.h", "termios.h",
+        "threads.h", "time.h", "uchar.h", "unistd.h", "utime.h", "wchar.h", "wctype.h"
+      ],
+      "exports": ["bits/**"],
+      "defines": ["_GNU_SOURCE"]
+    },
+    "libcamera2ndk": {
+      "library": "libcamera2ndk.so",
+      "headers": [
+        "camera/NdkCameraCaptureSession.h", "camera/NdkCameraDevice.h", "camera/NdkCameraError.h",
+        "camera/NdkCameraManager.h", "camera/NdkCameraMetadata.h",
+        "camera/NdkCameraMetadataTags.h", "camera/NdkCameraWindowType.h",
+        "camera/NdkCaptureRequest.h"
+      ]
+    },
+    "libdl": {
+      "library": "libdl.so",
+      "headers": ["dlfcn.h", "android/dlext.h", "link.h"]
+    },
+    "libicu": {
+      "library": "libicu.so",
+      "headers": [
+        "unicode/ubidi.h", "unicode/ubrk.h", "unicode/uchar.h", "unicode/ucol.h",
+        "unicode/udisplaycontext.h", "unicode/uenum.h", "unicode/uldnames.h", "unicode/uloc.h",
+        "unicode/ulocdata.h", "unicode/unorm2.h", "unicode/uscript.h", "unicode/ustring.h",
+        "unicode/utext.h", "unicode/utrans.h", "unicode/utypes.h", "unicode/uversion.h"
+      ]
+    },
+    "libjnigraphics": {
+      "library": "libjnigraphics.so",
+      "headers": ["android/bitmap.h", "android/imagedecoder.h"]
+    },
+    "liblog": {
+      "library": "liblog.so",
+      "headers": ["android/log.h"]
+    },
+    "libm": {
+      "library": "libm.so",
+      "headers": ["math.h", "complex.h", "fenv.h"],
+      "defines": ["_GNU_SOURCE"]
+    },
+    "libmediandk": {
+      "library": "libmediandk.so",
+      "headers": [
+        "media/NdkImage.h", "media/NdkImageReader.h", "media/NdkMediaCodec.h",
+        "media/NdkMediaCodecInfo.h", "media/NdkMediaCodecStore.h", "media/NdkMediaCrypto.h",
+        "media/NdkMediaDataSource.h", "media/NdkMediaDrm.h", "media/NdkMediaError.h",
+        "media/NdkMediaExtractor.h", "media/NdkMediaFormat.h", "media/NdkMediaMuxer.h"
+      ]
+    },
+    "libnativewindow": {
+      "library": "libnativewindow.so",
+      "headers": [
+        "android/hardware_buffer.h", "android/native_window.h", "android/data_space.h",
+        "android/hdr_metadata.h", "android/rect.h"
+      ]
+    },
+    "libneuralnetworks": {
+      "library": "libneuralnetworks.so",
+      "headers": ["android/NeuralNetworks.h", "android/NeuralNetworksTypes.h"]
+    },
+    "libsync": {
+      "library": "libsync.so",
+      "headers": ["android/sync.h"]
+    },
+    "libvulkan": {
+      "library": "libvulkan.so",
+      "headers": ["vulkan/vulkan.h", "vulkan/vulkan_android.h"],
+      "exports": ["vulkan/vulkan_core.h"]
+    },
+    "libz": {
+      "library": "libz.so",
+      "headers": ["zlib.h"],
+      "exports": ["zconf.h"]
+    }
+  }
+}
