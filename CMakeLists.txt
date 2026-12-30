@@ -5,6 +5,23 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
+# The binary format, for generators with a model of their own: C++17, no RTTI,
+# no libclang.
+add_library(metagen_format STATIC
+  src/binary/BinaryHashtable.cpp
+  src/binary/BinaryStringTable.cpp
+  src/binary/BinaryWriter.cpp
+  src/binary/MetaFile.cpp
+  src/binary/Structures.cpp)
+target_compile_features(metagen_format PUBLIC cxx_std_17)
+set_target_properties(metagen_format PROPERTIES CXX_EXTENSIONS OFF)
+target_include_directories(metagen_format PUBLIC include)
+
+option(METAGEN_FORMAT_ONLY "Build only metagen_format" OFF)
+if(METAGEN_FORMAT_ONLY)
+  return()
+endif()
+
 add_library(metagen STATIC
   src/Dump.cpp
   src/Libclang.cpp
@@ -15,14 +32,16 @@ set_target_properties(metagen PROPERTIES CXX_EXTENSIONS OFF)
 target_include_directories(metagen PUBLIC include)
 target_include_directories(metagen SYSTEM PUBLIC
   third_party/clang-c-18.1.1)
-target_link_libraries(metagen PRIVATE ${CMAKE_DL_LIBS})
+target_link_libraries(metagen PUBLIC metagen_format PRIVATE ${CMAKE_DL_LIBS})
 # Without it Windows expects to link libclang's import library.
 target_compile_definitions(metagen PUBLIC CINDEX_NO_EXPORTS)
-if(MSVC)
-  target_compile_options(metagen PRIVATE /W4)
-else()
-  target_compile_options(metagen PRIVATE -Wall -Wextra)
-endif()
+foreach(library IN ITEMS metagen metagen_format)
+  if(MSVC)
+    target_compile_options(${library} PRIVATE /W4)
+  else()
+    target_compile_options(${library} PRIVATE -Wall -Wextra)
+  endif()
+endforeach()
 
 # For an embedder that links its own libclang and calls Libclang::useLinked().
 add_library(metagen_linked_libclang STATIC EXCLUDE_FROM_ALL
