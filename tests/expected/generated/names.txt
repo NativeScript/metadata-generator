@@ -4,6 +4,8 @@ constant DAY_1ST in shared/test = 0
 constant DAY_2ND in shared/test = 1
 constant FRUIT_APPLE in shared/test = 0
 constant FRUIT_PEAR in shared/test = 3
+constant NAMED_A in shared/test = 0
+constant NAMED_B in shared/test = 1
 struct both in shared/test
   b: int
 struct bothStruct in shared/test name=both
@@ -28,6 +30,9 @@ enum fruit in shared/test
 struct later in shared/test
   a: int
 variable let in shared/test int
+enum named in shared/test
+  NAMED_A = 0
+  NAMED_B = 1
 struct number in shared/test
   number: int
 function pick in shared/test (uint) -> uint

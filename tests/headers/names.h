@@ -48,3 +48,8 @@ typedef void logger(void* context, const char* format, ...);
 void sort(comparator);
 void set_logger(logger* logger, void* context);
 void both_ways(logger* const* loggers);
+
+/* As glibc does for the constants of its enums. */
+enum named { NAMED_A, NAMED_B };
+#define NAMED_A NAMED_A
+#define NAMED_B 1

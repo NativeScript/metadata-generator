@@ -81,6 +81,11 @@ export const enum fruit {
 	FRUIT_PEAR = 3
 }
 
+export const enum named {
+	NAMED_A = 0,
+	NAMED_B = 1
+}
+
 export const DAY_1ST: day;
 
 export const DAY_2ND: day;
@@ -92,6 +97,10 @@ export const delete_second: _delete;
 export const FRUIT_APPLE: fruit;
 
 export const FRUIT_PEAR: fruit;
+
+export const NAMED_A: named;
+
+export const NAMED_B: named;
 }
 
 declare module "ns:native" {

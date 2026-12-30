@@ -101,6 +101,12 @@ Exports::Exports(const Declarations& declarations)
     }
   }
 
+  for (const Enum& enumeration : declarations.enums) {
+    if (enumeration.isUnnamed) continue;
+    for (const EnumConstant& member : enumeration.constants) {
+      usedNames_[member.name] = true;
+    }
+  }
   constants = declarations.constants;
   for (const Enum& enumeration : declarations.enums) {
     if (!enumeration.isUnnamed) continue;
@@ -127,12 +133,6 @@ Exports::Exports(const Declarations& declarations)
   std::stable_sort(
       constants.begin(), constants.end(),
       [](const Constant& a, const Constant& b) { return a.name < b.name; });
-  for (const Enum& enumeration : declarations.enums) {
-    if (enumeration.isUnnamed) continue;
-    for (const EnumConstant& member : enumeration.constants) {
-      usedNames_[member.name] = true;
-    }
-  }
 
   for (const Record& record : declarations.records) {
     if (record.isUnnamed || !record.isComplete) continue;
