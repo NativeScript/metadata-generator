@@ -39,6 +39,27 @@ jobs:
       - run: cmake --build build --config Release --target metagen_linked_libclang
       - run: ctest --test-dir build -C Release --output-on-failure
 
+  typings:
+    name: typings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npx --yes -p typescript@5.9.3 tsc -p tests/typings
+      - run: npx --yes -p typescript@5.9.3 tsc -p tests/typings/tsconfig.headers.json
+
+  # Generators built on clang's C++ API have to follow its flags.
+  format-library:
+    name: metagen_format without RTTI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cmake -S . -B build -DMETAGEN_FORMAT_ONLY=ON -DCMAKE_CXX_STANDARD=17 -DCMAKE_CXX_FLAGS="-fno-rtti -Werror"
+      - run: cmake --build build --parallel
+
   # The other tests use the pinned libclang.
   other-clangs:
     name: ${{ matrix.name }}
