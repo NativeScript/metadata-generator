@@ -460,10 +460,9 @@ four ABIs: every file decodes, and TypeScript accepts all the typings.
 **Calling C on Android (step 3).** SQLite 3.55.0, from its own metadata, opens
 databases in memory and in a file, binds and reads every type, reports errors and
 calls SQL functions written in JS, in both wrapper lifetimes, on an arm64
-emulator. 29 cases of the call core pass there too, and:
-
-- for armeabi-v7a and x86, with Android's V8 and libffi, under emulation;
-- for x86_64 only with the Mac Catalyst V8: the Android build has not run.
+emulator. 29 cases of the call core
+pass there too, on an x86_64 emulator in CI, and for armeabi-v7a and x86 with
+Android's V8 and libffi under emulation.
 
 The optimized arm64 library grew by 131 KB, from 25.0 MB. No NDK library was
 called, and call speed was not measured.
