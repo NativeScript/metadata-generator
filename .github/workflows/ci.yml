@@ -47,8 +47,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: clang 17, os: ubuntu-24.04, package: libclang1-17t64, version: 17 }
-          - { name: clang 20, os: ubuntu-24.04, package: libclang1-20, version: 20 }
+          - { name: clang 17, os: ubuntu-24.04, package: libclang1-17t64 }
+          - { name: clang 20, os: ubuntu-24.04, package: libclang1-20 }
           - { name: Apple clang, os: macos-latest }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,16 +57,15 @@ jobs:
       - name: Find libclang
         env:
           PACKAGE: ${{ matrix.package }}
-          VERSION: ${{ matrix.version }}
         run: |
           if [ -n "$PACKAGE" ]; then
             sudo apt-get update -qq
             sudo apt-get install -y -qq "$PACKAGE"
-            path="/usr/lib/llvm-$VERSION/lib/libclang.so.1"
+            path="$(dpkg -L "$PACKAGE" | grep '/libclang.*\.so' | head -1)"
           else
             path="$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib/libclang.dylib"
           fi
-          ls -l "$path"
+          ls -lL "$path"
           echo "LIBCLANG=$path" >> "$GITHUB_ENV"
       - run: cmake -S . -B build -DMETAGEN_LIBCLANG="$LIBCLANG"
       - run: cmake --build build --parallel
