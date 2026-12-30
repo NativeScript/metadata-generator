@@ -1,7 +1,7 @@
 name: Release
 
 # Builds and checks the archives a build of an app downloads. A tag such as
-# v1.0.0 publishes them.
+# v0.1.0 publishes them.
 on:
   push:
     branches: [main]

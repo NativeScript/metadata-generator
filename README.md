@@ -47,7 +47,7 @@ install the NDK or a clang:
   and `ndk-libraries.json`, which says which headers make up each NDK library
   and which target to read each ABI for.
 
-To make one, push a tag such as `v1.0.0`. Every push to `main` that changes the
+To make one, push a tag such as `v0.1.0`. Every push to `main` that changes the
 packaging builds and checks the archives without publishing them.
 `android/check.py` reads all of the NDK with them. With `--ndk` it also lists
 the functions of the NDK's `.so` files that `ndk-libraries.json` leaves out.
