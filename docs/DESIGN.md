@@ -268,8 +268,9 @@ const log = namespace("ns:native/android/liblog");
   plugins ask for `liblog`. The build fails when two libraries share a name, or
   a library and a JVM package do.
 - No globals, so typings exist only in the module form. They are those of the
-  `android` specifier. How `shared` ones are typed is open until step 6: a
-  project for two platforms has the declarations of both.
+  `android` specifier. `shared` ones have no types yet: it should be the plugin
+  or the developer who says what is shared, not a comparison of two platforms'
+  typings, and how they say it is open.
 - `ns:interop` gains the members iOS exports: `Pointer`, `Reference`,
   `FunctionReference`, `sizeof`, `alloc`, `free`, `handleof`,
   `stringFromCString` and `types`. iOS is the specification.
@@ -281,7 +282,8 @@ headers a plugin happens to ship. The generator has no mode that reads
 everything; without a header to read it fails. iOS, which exposes the whole SDK,
 gives the reader its own `Selection` instead.
 
-The declaration is a manifest, in a plugin or an app:
+The declaration is a manifest, `native-libraries.json`, in a plugin's
+`platforms/android/` or in an app's `App_Resources/Android/`:
 
 ```json
 {
